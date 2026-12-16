@@ -186,7 +186,7 @@ export default function WeeklyMvp({ seriesId }: Props) {
 
       {/* Transparência da fórmula (números são médias por jogo) */}
       <p className="text-center text-[11px] text-muted-foreground">
-        Médias por jogo · Pontuação = média de (pontos + 2×assistências + bolas de 3 + rebotes)
+        Médias por jogo · Pontuação = média de (pontos + 1.3×assistências + bolas de 3 + rebotes)
       </p>
     </div>
   );

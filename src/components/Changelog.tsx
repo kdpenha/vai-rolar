@@ -11,7 +11,7 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
 
             <ul className="text-sm space-y-2">
               <li>• Agora dá para marcar <strong>peladas recorrentes</strong>: repetem toda semana, em um ou mais dias (ex.: terça e quinta)</li>
-              <li>• Estatísticas por pelada (recorrente) no perfil público</li>
+              <li>• <strong>Estatísticas</strong> por pelada <strong>(recorrente)</strong> no perfil público</li>
               <li>• Nova aba <strong>Minhas Recorrentes</strong> para gerenciar suas séries (pausar, editar, excluir)</li>
               <li>• Fotos grandes do celular agora são aceitas, para quadra e foto de perfil (ajustamos o tamanho automaticamente)</li>
               <li>• Agora dá para <strong>ver os jogos sem estar logado</strong> — crie conta só na hora de <strong>marcar presença</strong> ou criar um jogo</li>
