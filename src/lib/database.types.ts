@@ -236,6 +236,31 @@ export interface Database {
         }
         Relationships: []
       }
+      // Mural de recados no perfil (estilo Steam). Ver migration 20261216_comentarios_perfil.sql.
+      profile_comments: {
+        Row: {
+          id: string
+          profile_id: string
+          author_id: string
+          comentario: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id: string
+          author_id: string
+          comentario: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string
+          author_id?: string
+          comentario?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       // Estatística auto-reportada por jogador em cada edição de pelada recorrente.
       player_stats: {
         Row: {

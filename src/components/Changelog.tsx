@@ -16,6 +16,7 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
             {/* flex-1 + min-h-0 permitem que a lista encolha e role dentro do modal. */}
             <ul className="text-sm space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
               <li>• Agora dá para <strong>adicionar amigos</strong>: busque jogadores pelo nome e envie um convite — toque no ícone <strong>Amigos</strong> no topo da tela</li>
+              <li>• <strong>Mural de recados</strong> no perfil: deixe comentários no perfil dos seus amigos (como na Steam)</li>
               <li>• Agora você pode <strong>instalar o Vai Rolar? no celular como um app</strong>: toque em <strong>Instalar</strong> no topo da tela (no iPhone, siga o passo a passo)</li>
               <li>• Agora dá para marcar <strong>peladas recorrentes</strong>: repetem toda semana, em um ou mais dias (ex.: terça e quinta)</li>
               <li>• <strong>Estatísticas</strong> por pelada <strong>(recorrente)</strong> no perfil público</li>

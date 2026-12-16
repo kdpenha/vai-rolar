@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
 import ProfileDialog from '@/components/ProfileDialog';
 import ProfileStatsPanel from '@/components/profile/ProfileStatsPanel';
+import ProfileWall from '@/components/profile/ProfileWall';
 import FriendButton from '@/components/friends/FriendButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -89,6 +90,10 @@ export default function Profile() {
   const perfil = stats?.perfil;
   const nome = perfil?.nome || 'Jogador';
   const posicaoIdx = perfil?.position ? perfil.position - 1 : -1;
+
+  // Pode deixar recado no mural: logado E (é o próprio perfil OU já são amigos).
+  // A RLS no backend garante a mesma regra; isto só controla a UI de escrita.
+  const canComment = !!user && (isOwnProfile || friendInfo?.status === 'accepted');
 
   return (
     <div className="min-h-screen bg-background">
@@ -174,6 +179,9 @@ export default function Profile() {
 
             {/* Estatísticas */}
             {stats && <ProfileStatsPanel stats={stats} />}
+
+            {/* Mural de recados (estilo Steam): só amigos (ou o dono) comentam */}
+            {targetUserId && <ProfileWall profileId={targetUserId} canComment={canComment} />}
           </div>
         )}
       </main>
