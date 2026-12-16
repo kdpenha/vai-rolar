@@ -14,13 +14,15 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { ChevronRight, Clock, Edit, Pause, Play, Repeat, Trash2 } from 'lucide-react';
+import { ChevronRight, Clock, Edit, Pause, Play, Repeat, Trash2, ShieldCheck } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { Nivel } from '@/types/level';
 import { Series } from '@/types/series';
 import { getSeries } from '@/services/supabase/getSeries';
 import NivelBadge from './NivelBadge';
 import EditSeriesDialog from './EditSeriesDialog';
+import SeriesAdminsDialog from './series/SeriesAdminsDialog';
 
 // Abreviações dos dias da semana (índice = valor em dias_semana: 0=dom ... 6=sáb)
 const DIAS_ABREV = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -31,20 +33,25 @@ function formatDias(dias: number[]): string {
 }
 
 export default function SeriesList() {
+  const { user } = useAuth();
   const [series, setSeries] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
   // Série escolhida para exclusão (controla o AlertDialog de confirmação)
   const [deleteTarget, setDeleteTarget] = useState<Series | null>(null);
   // Série escolhida para edição (controla o EditSeriesDialog)
   const [editTarget, setEditTarget] = useState<Series | null>(null);
+  // Série escolhida para gerenciar administradores (controla o SeriesAdminsDialog)
+  const [adminsTarget, setAdminsTarget] = useState<Series | null>(null);
   // id da série em processamento (desabilita os botões durante a ação)
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // A RLS de court_series só retorna as séries do próprio usuário, então esta
-  // aba é pessoal: lista e gerencia apenas as suas peladas recorrentes.
+  // "Minhas Recorrentes" lista as séries que o usuário GERENCIA: as que criou
+  // (dono) + as que administra como co-admin. O escopo é feito no getSeries
+  // (o SELECT de court_series é público, não dá para confiar na RLS para isso).
   const fetchSeries = async () => {
+    if (!user) return;
     setLoading(true);
-    const { data } = await getSeries();
+    const { data } = await getSeries(user.id);
     if (data) {
       setSeries(data.map((s) => ({ ...s, nivel: s.nivel as Nivel })));
     }
@@ -53,7 +60,8 @@ export default function SeriesList() {
 
   useEffect(() => {
     fetchSeries();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   // Pausa (ativo=false) ou retoma (ativo=true) a geração de novas ocorrências.
   // Ao retomar, repopula o horizonte chamando a RPC de geração.
@@ -142,7 +150,10 @@ export default function SeriesList() {
   return (
     <>
       <div className="space-y-4">
-        {series.map((s) => (
+        {series.map((s) => {
+          // Sou o dono desta série? (co-admin: criado_por !== meu id)
+          const isOwner = s.criado_por === user?.id;
+          return (
           <Card key={s.id} className={s.ativo ? '' : 'opacity-60'}>
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between gap-2">
@@ -150,6 +161,12 @@ export default function SeriesList() {
                   <h3 className="font-semibold text-lg truncate">{s.nome_local}</h3>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <NivelBadge nivel={s.nivel} />
+                    {/* Marca as séries em que o usuário é co-admin (não dono) */}
+                    {!isOwner && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                        <ShieldCheck className="h-3 w-3" /> Admin
+                      </span>
+                    )}
                     {/* Status da série: ativa (gerando) ou pausada */}
                     <span
                       className={
@@ -206,19 +223,34 @@ export default function SeriesList() {
                     </>
                   )}
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-destructive"
-                  disabled={busyId === s.id}
-                  onClick={() => setDeleteTarget(s)}
-                >
-                  <Trash2 className="h-4 w-4 mr-1" /> Excluir
-                </Button>
+                {/* Gerenciar co-administradores: só o dono da série */}
+                {isOwner && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busyId === s.id}
+                    onClick={() => setAdminsTarget(s)}
+                  >
+                    <ShieldCheck className="h-4 w-4 mr-1" /> Administradores
+                  </Button>
+                )}
+                {/* Excluir: exclusivo do dono (co-admin não pode apagar a série) */}
+                {isOwner && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive"
+                    disabled={busyId === s.id}
+                    onClick={() => setDeleteTarget(s)}
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" /> Excluir
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       {editTarget && (
@@ -228,6 +260,17 @@ export default function SeriesList() {
           open
           onOpenChange={(o) => !o && setEditTarget(null)}
           onUpdate={fetchSeries}
+        />
+      )}
+
+      {adminsTarget && user && (
+        <SeriesAdminsDialog
+          key={adminsTarget.id}
+          seriesId={adminsTarget.id}
+          seriesName={adminsTarget.nome_local}
+          ownerId={user.id}
+          open
+          onOpenChange={(o) => !o && setAdminsTarget(null)}
         />
       )}
 

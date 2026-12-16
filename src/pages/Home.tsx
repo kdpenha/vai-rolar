@@ -24,7 +24,7 @@ export default function Home() {
   const [ showChangelog, setShowChangelog ] = useState(false)
   // Feed atualmente exibido (substitui as antigas abas pelo menu lateral)
   const [ view, setView ] = useState<HomeView>('upcoming');
-  const CHANGELOG_VERSION = '7.4';
+  const CHANGELOG_VERSION = '7.5';
 
   useEffect(() => {
     const seen = localStorage.getItem('changelog_seen');

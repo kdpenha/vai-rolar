@@ -236,6 +236,31 @@ export interface Database {
         }
         Relationships: []
       }
+      // Co-administradores de peladas recorrentes. Ver migration 20261216_series_admins.sql.
+      court_series_admins: {
+        Row: {
+          id: string
+          series_id: string
+          user_id: string
+          added_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          series_id: string
+          user_id: string
+          added_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          series_id?: string
+          user_id?: string
+          added_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       // Mural de recados no perfil (estilo Steam). Ver migration 20261216_comentarios_perfil.sql.
       profile_comments: {
         Row: {
