@@ -3,6 +3,7 @@ import { Button } from "./ui/button"
 import { MessageCircle, User, LogOut, LogIn } from 'lucide-react';
 import { useAuth } from "@/contexts/AuthContext";
 import ThemeToggle from "./ThemeToggle";
+import InstallButton from "./InstallButton";
 
 interface HeaderProps {
   signOut: () => Promise<void>;
@@ -28,6 +29,10 @@ export default function Header({ signOut }: HeaderProps) {
                 </div>
 
                 <div className="flex items-center gap-1">
+                    {/* Botão de instalar o PWA: aparece só quando o navegador permite
+                        instalar (Android/Chrome) ou no iOS (com instruções). Some quando
+                        o app já está instalado. */}
+                    <InstallButton />
                     <ThemeToggle />
 
                     {user ? (

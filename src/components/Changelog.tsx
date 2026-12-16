@@ -4,12 +4,18 @@ import { Button } from './ui/button';
 export default function Changelog({ closeModal }: { closeModal: () => void }) {
   return (
     <Dialog open onOpenChange={closeModal}>
-          <DialogContent>
+          {/* Limita a altura a 85% da viewport e organiza em coluna flex:
+              o cabeçalho e o botão "Entendi" ficam fixos e a lista rola por dentro
+              (overflow-y-auto). Sem isso, em telas de celular a lista longa transbordava
+              a tela e escondia o X e o botão, deixando o modal impossível de fechar. */}
+          <DialogContent className="flex flex-col max-h-[85dvh]">
             <DialogHeader>
               <DialogTitle># Novidades</DialogTitle>
             </DialogHeader>
 
-            <ul className="text-sm space-y-2">
+            {/* flex-1 + min-h-0 permitem que a lista encolha e role dentro do modal. */}
+            <ul className="text-sm space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
+              <li>• Agora você pode <strong>instalar o Vai Rolar? no celular como um app</strong>: toque em <strong>Instalar</strong> no topo da tela (no iPhone, siga o passo a passo)</li>
               <li>• Agora dá para marcar <strong>peladas recorrentes</strong>: repetem toda semana, em um ou mais dias (ex.: terça e quinta)</li>
               <li>• <strong>Estatísticas</strong> por pelada <strong>(recorrente)</strong> no perfil público</li>
               <li>• Nova aba <strong>Minhas Recorrentes</strong> para gerenciar suas séries (pausar, editar, excluir)</li>
@@ -23,7 +29,8 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
               <li>• <strong>Reestilização</strong> geral do sistema</li>
             </ul>
 
-            <Button onClick={closeModal}>Entendi</Button>
+            {/* shrink-0: o botão fica sempre visível na base, fora da área que rola. */}
+            <Button onClick={closeModal} className="shrink-0">Entendi</Button>
 
           </DialogContent>
         </Dialog>
