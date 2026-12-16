@@ -10,20 +10,17 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
             </DialogHeader>
 
             <ul className="text-sm space-y-2">
-              <li>• Reestilização geral do sistema</li>
               <li>• Agora dá para marcar <strong>peladas recorrentes</strong>: repetem toda semana, em um ou mais dias (ex.: terça e quinta)</li>
               <li>• Nova aba <strong>Minhas Recorrentes</strong> para gerenciar suas séries (pausar, editar, excluir)</li>
-              <li>• Os feeds mostram só o <strong>próximo jogo</strong> de cada pelada recorrente, sem repetir a lista</li>
-              <li>• Fotos grandes do celular agora são aceitas (ajustamos o tamanho automaticamente)</li>
+              <li>• Fotos grandes do celular agora são aceitas, para quadra e foto de perfil (ajustamos o tamanho automaticamente)</li>
               <li>• Agora dá para <strong>ver os jogos sem estar logado</strong> — crie conta só na hora de <strong>marcar presença</strong> ou criar um jogo</li>
+              <li>• Nova <strong>página da pelada recorrente</strong>: toque no card de um jogo recorrente (ou em "Ver mais") para ver tudo num lugar só</li>
+              <li>• <strong>MVP da semana automático</strong>: o sistema elege o destaque pelos números da semana, com visão das <strong>últimas 3 semanas</strong></li>
+              <li>• Cada jogador pode informar suas <strong>estatísticas</strong> (pontos, assistências, rebotes e bolas de 3) nas peladas que jogou</li>
+              <li>• <strong>Feedbacks</strong>: comente e dê uma nota de 1 a 5 para a pelada</li>
+              <li>• <strong>Resumo da temporada</strong>: edições realizadas, média de confirmados, ranking de presença e artilharia</li>
+              <li>• <strong>Reestilização</strong> geral do sistema</li>
             </ul>
-
-            <DialogHeader>
-              <DialogTitle># Correções</DialogTitle>
-                <ul className="text-sm space-y-2">
-                    <li>• A foto de perfil não some mais ao editar o perfil</li>
-                </ul>
-            </DialogHeader>
 
             <Button onClick={closeModal}>Entendi</Button>
 

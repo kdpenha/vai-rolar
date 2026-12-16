@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar, Users } from 'lucide-react';
+import { Calendar, Users, ChevronRight, Repeat } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserHistory } from '@/services/supabase/history';
 import NivelBadge from './NivelBadge';
@@ -15,12 +16,17 @@ interface Court {
   data_hora: string;
   nivel: Nivel;
   count: number;
+  // Série a que a pelada pertence (quando é ocorrência de recorrente). Se
+  // preenchido, o card leva à tela da pelada (/recorrente/:seriesId); se for
+  // avulsa (null), não há tela de detalhe e o card não é clicável.
+  series_id: string | null;
 }
 
 export default function HistoryList() {
   const [courts, setCourts] = useState<Court[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const fetchHistory = async () => {
@@ -29,21 +35,26 @@ export default function HistoryList() {
 
       if (data) {
         const courtsWithCount: Court[] = data
-        .filter(a => a.court)
-        .map(a => ({
-          id: a.court.id,
-          nome_local: a.court.nome_local,
-          data_hora: a.court.data_hora,
-          nivel: a.court.nivel as Nivel,
-          count: 1
-        }))
+          .filter((a) => a.court)
+          .map((a) => ({
+            id: a.court.id,
+            nome_local: a.court.nome_local,
+            data_hora: a.court.data_hora,
+            nivel: a.court.nivel as Nivel,
+            count: 1,
+            series_id: a.court.series_id ?? null,
+          }))
+          // Garante a ordem no cliente: mais recentes primeiro, mais antigas no
+          // fim (não depender só da ordenação por tabela referenciada do Supabase).
+          .sort((x, y) => (x.data_hora < y.data_hora ? 1 : -1));
 
-        setCourts(courtsWithCount)
+        setCourts(courtsWithCount);
       }
       setLoading(false);
     };
 
     fetchHistory();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (loading) {
@@ -66,26 +77,63 @@ export default function HistoryList() {
 
   return (
     <div className="space-y-4">
-      {courts.map((court) => (
-        <Card key={court.id} className="border-border/30 opacity-75">
-          <CardHeader className="pb-2">
-            <div className="flex items-start justify-between">
-              <h3 className="font-medium">{court.nome_local}</h3>
-              <NivelBadge nivel={court.nivel} />
-            </div>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between text-sm text-muted-foreground">
-            <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
-              <span>{format(new Date(court.data_hora), "d 'de' MMMM, HH:mm", { locale: ptBR })}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Users className="h-4 w-4" />
-              <span>{court.count}</span>
-            </div>
-          </CardContent>
-        </Card>
-      ))}
+      {courts.map((court) => {
+        // Só peladas de uma série têm tela de detalhe para abrir.
+        const clicavel = !!court.series_id;
+        const abrir = () => court.series_id && navigate(`/recorrente/${court.series_id}`);
+
+        return (
+          <Card
+            key={court.id}
+            className={`border-border/30 opacity-75 ${
+              clicavel
+                ? 'cursor-pointer opacity-100 transition-colors hover:border-primary/40 hover:bg-muted/40'
+                : ''
+            }`}
+            onClick={clicavel ? abrir : undefined}
+            role={clicavel ? 'button' : undefined}
+            tabIndex={clicavel ? 0 : undefined}
+            onKeyDown={
+              clicavel
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      abrir();
+                    }
+                  }
+                : undefined
+            }
+          >
+            <CardHeader className="pb-2">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="flex min-w-0 items-center gap-1.5 font-medium">
+                  {clicavel && <Repeat className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                  <span className="truncate">{court.nome_local}</span>
+                </h3>
+                <div className="flex shrink-0 items-center gap-2">
+                  <NivelBadge nivel={court.nivel} />
+                  {clicavel && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="flex items-center justify-between text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                {/* Inclui o ano para não confundir edições de anos diferentes. */}
+                <span>
+                  {format(new Date(court.data_hora.replace(' ', 'T')), "d 'de' MMM 'de' yyyy, HH:mm", {
+                    locale: ptBR,
+                  })}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Users className="h-4 w-4" />
+                <span>{court.count}</span>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 }

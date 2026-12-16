@@ -177,6 +177,105 @@ export interface Database {
         }
         Relationships: []
       }
+      // Feedbacks (comentário + nota opcional) de peladas recorrentes (Etapa 2).
+      feedbacks: {
+        Row: {
+          id: string
+          series_id: string
+          court_id: string | null
+          user_id: string
+          nota: number | null
+          comentario: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          series_id: string
+          court_id?: string | null
+          user_id: string
+          nota?: number | null
+          comentario: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          series_id?: string
+          court_id?: string | null
+          user_id?: string
+          nota?: number | null
+          comentario?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      // Estatística auto-reportada por jogador em cada edição de pelada recorrente.
+      player_stats: {
+        Row: {
+          id: string
+          series_id: string
+          court_id: string
+          user_id: string
+          pontos: number | null
+          assistencias: number | null
+          bolas_tres: number | null
+          rebotes: number | null
+          anulada: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          series_id: string
+          court_id: string
+          user_id: string
+          pontos?: number | null
+          assistencias?: number | null
+          bolas_tres?: number | null
+          rebotes?: number | null
+          anulada?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          series_id?: string
+          court_id?: string
+          user_id?: string
+          pontos?: number | null
+          assistencias?: number | null
+          bolas_tres?: number | null
+          rebotes?: number | null
+          anulada?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      // Denúncias de estatística falsa (uma por denunciante/jogador/edição).
+      stat_reports: {
+        Row: {
+          id: string
+          court_id: string
+          target_user_id: string
+          reporter_user_id: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          court_id: string
+          target_user_id: string
+          reporter_user_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          court_id?: string
+          target_user_id?: string
+          reporter_user_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       // Feed "Próximos Jogos": agendados futuros, colapsando cada série à sua

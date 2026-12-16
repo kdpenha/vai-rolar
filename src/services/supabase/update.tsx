@@ -1,23 +1,26 @@
 import { supabase } from '@/integrations/supabase/client'
 import { getLatLng } from '@/services/nominatin/getLatLng';
-import { toast } from '@/hooks/use-toast';
 import { Nivel } from '@/types/level';
 import { Court } from '@/types/court';
 import { getLabel } from '../nominatin/getLabel';
 
+// Atualiza um jogo existente.
+// IMPORTANTE: sempre retorna um objeto no formato { error }. Nos casos de
+// validação (endereço inválido / data no passado) devolvemos um erro em vez de
+// `undefined` — assim o componente que faz `const { error } = await updateCourt(...)`
+// nunca tenta desestruturar `undefined` (o que lançava exceção e deixava o botão
+// preso em "Salvando..." para sempre).
 export async function updateCourt(court: Court, nomeLocal: string, dataHora: string, nivel: Nivel, endereco: string, isLive: boolean) {
     const coords = await getLatLng(endereco);
 
     if (!coords) {
-        toast({ title: 'Endereço inválido' });
-        return;
+        return { error: { message: 'Endereço inválido' } };
     }
 
     const label = await getLabel(coords.lat, coords.lng);
 
     if (!isLive && dataHora < new Date().toISOString()) {
-        toast({ title: 'Só é possível marcar basquetes futuros' });
-        return;
+        return { error: { message: 'Só é possível marcar basquetes futuros' } };
     }
 
     return supabase.from('courts')

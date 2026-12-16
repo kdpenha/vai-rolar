@@ -51,18 +51,25 @@ export default function EditCourtDialog({ court, open, onOpenChange, onUpdate }:
     e.preventDefault();
     setLoading(true);
 
-    const { error } = await updateCourt(court, nomeLocal, dataHora, nivel, endereco, isLive);
+    // try/finally garante que o estado de "Salvando..." é sempre encerrado,
+    // mesmo que o geocoding/Supabase lance uma exceção (ex.: Nominatim fora do ar).
+    try {
+      const { error } = await updateCourt(court, nomeLocal, dataHora, nivel, endereco, isLive);
 
-    if (error) {
-      toast({ title: 'Erro', description: error.message, variant: 'destructive' });
-      setLoading(false);
-    } else {
+      if (error) {
+        toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+        return;
+      }
+
       toast({ title: 'Jogo atualizado!' });
       onOpenChange(false);
       onUpdate();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Não foi possível atualizar o jogo';
+      toast({ title: 'Erro', description: msg, variant: 'destructive' });
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   return (

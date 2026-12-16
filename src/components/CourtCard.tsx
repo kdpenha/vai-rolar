@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { supabase } from '@/integrations/supabase/client';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat, ChevronRight } from 'lucide-react';
 import EditCourtDialog from './EditCourtDialog';
 import AttendeesDialog from './AttendeesDialog';
 import DeleteCourt from './DeleteCourt';
@@ -36,7 +37,17 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
   const [ isFinished, setIsFinished ] = useState(false);
   const { user } = useAuth();
   const { requireAuth } = useRequireAuth();
+  const navigate = useNavigate();
   const [ creator, setCreator ] = useState('')
+
+  // Jogo recorrente: o card inteiro leva à página da série (/recorrente/:seriesId).
+  // Ignora cliques que caíram em elementos interativos (botões/links/foto-mapa)
+  // para não "roubar" ações como entrar no jogo, editar, excluir ou abrir o mapa.
+  const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!court.series_id) return;
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    navigate(`/recorrente/${court.series_id}`);
+  };
 
   useEffect( () => {
     if (!court?.criado_por) return;
@@ -102,11 +113,14 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
   return (
     <>
       <Card
+        onClick={handleCardClick}
         className={cn(
           'overflow-hidden transition-colors',
           rolando
             ? 'border-live/40 hover:border-live/60'
             : 'border-border/50 hover:border-primary/50',
+          // Recorrente: sinaliza que o card é clicável
+          court.series_id && 'cursor-pointer',
         )}
       >
         {court.photo_url && (
@@ -191,6 +205,16 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
               <MapPin className="h-4 w-4" />
               <span>Ver no mapa</span>
             </a>
+          )}
+          {/* Jogo recorrente: leva à página da série (/recorrente/:seriesId) */}
+          {court.series_id && (
+            <Link
+              to={`/recorrente/${court.series_id}`}
+              className="flex items-center gap-2 text-sm text-primary hover:underline"
+            >
+              <ChevronRight className="h-4 w-4" />
+              <span>Ver mais sobre esta pelada recorrente</span>
+            </Link>
           )}
         </CardContent>
         

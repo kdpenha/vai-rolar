@@ -1,0 +1,143 @@
+import { startOfWeek, endOfWeek, subWeeks } from 'date-fns';
+import { supabase } from '@/integrations/supabase/client';
+
+/*
+ * MVP da semana (automático) de uma pelada recorrente.
+ *
+ * Agrega as estatísticas (player_stats) de TODAS as edições daquela série dentro
+ * de cada semana (segunda a domingo) e rankeia os jogadores por uma pontuação de
+ * destaque. O MVP da semana é o 1º do ranking.
+ *
+ * Fórmula de destaque (alinhada com o autor):
+ *   score = pontos + 2*assistências + bolas de 3 + rebotes
+ *   (desempate por pontos)
+ *
+ * JANELA LIMITADA: considera só as ÚLTIMAS 3 SEMANAS (semana atual + 2
+ * anteriores). Isso evita uma consulta extensa — filtra as edições por data_hora
+ * a partir do início dessa janela.
+ */
+
+// Peso da fórmula de destaque.
+export function scoreDestaque(t: {
+  pontos: number;
+  assistencias: number;
+  bolasTres: number;
+  rebotes: number;
+}): number {
+  return t.pontos + 2 * t.assistencias + t.bolasTres + t.rebotes;
+}
+
+export interface RankedPlayer {
+  userId: string;
+  nome: string | null;
+  foto: string | null;
+  pontos: number;
+  assistencias: number;
+  bolasTres: number;
+  rebotes: number;
+  score: number;
+}
+
+export interface WeeklyMvpWeek {
+  weekStart: string; // 'YYYY-MM-DD' (segunda-feira)
+  weekEnd: string;   // 'YYYY-MM-DD' (domingo)
+  edicoes: number;   // nº de edições realizadas naquela semana
+  ranking: RankedPlayer[]; // jogadores com estatística, do melhor ao pior
+}
+
+// Converte o data_hora do Supabase em Date (mesmo tratamento do resto do app).
+function toDate(value: string): Date {
+  return new Date(value.replace(' ', 'T'));
+}
+
+// Chave da semana (segunda-feira) em 'YYYY-MM-DD'.
+function weekKey(d: Date): string {
+  return startOfWeek(d, { weekStartsOn: 1 }).toISOString().slice(0, 10);
+}
+
+export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> {
+  const now = new Date();
+  // Início da janela = segunda-feira de 2 semanas atrás (cobre 3 semanas).
+  const windowStart = startOfWeek(subWeeks(now, 2), { weekStartsOn: 1 });
+
+  // Edições realizadas (já ocorreram) dentro da janela de 3 semanas.
+  const { data: editions } = await supabase
+    .from('courts')
+    .select('id, data_hora')
+    .eq('series_id', seriesId)
+    .gte('data_hora', windowStart.toISOString())
+    .lte('data_hora', now.toISOString());
+
+  if (!editions || editions.length === 0) return [];
+
+  // Mapeia cada edição à sua semana e conta edições por semana.
+  const courtWeek = new Map<string, string>();     // court_id -> weekKey
+  const edicoesPorSemana = new Map<string, number>();
+  editions.forEach((e) => {
+    const key = weekKey(toDate(e.data_hora));
+    courtWeek.set(e.id, key);
+    edicoesPorSemana.set(key, (edicoesPorSemana.get(key) ?? 0) + 1);
+  });
+
+  // Estatísticas dessas edições (consulta limitada aos ids da janela).
+  const courtIds = editions.map((e) => e.id);
+  const { data: stats } = await supabase
+    .from('player_stats')
+    .select('court_id, user_id, pontos, assistencias, bolas_tres, rebotes')
+    .in('court_id', courtIds)
+    // Estatísticas anuladas por denúncias não concorrem a MVP.
+    .eq('anulada', false);
+
+  // Perfis dos jogadores (junta por id — padrão do projeto).
+  const userIds = [...new Set((stats ?? []).map((s) => s.user_id))];
+  const { data: profiles } = userIds.length
+    ? await supabase.from('profiles').select('id, nome, photo_url').in('id', userIds)
+    : { data: [] as { id: string; nome: string; photo_url: string }[] };
+  const perfil = new Map((profiles ?? []).map((p) => [p.id, { nome: p.nome, foto: p.photo_url }]));
+
+  // Agrega por semana -> jogador (soma das edições da semana).
+  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number };
+  const agg = new Map<string, Map<string, Tot>>();
+  (stats ?? []).forEach((s) => {
+    const key = courtWeek.get(s.court_id);
+    if (!key) return;
+    const porJogador = agg.get(key) ?? new Map<string, Tot>();
+    const cur = porJogador.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0 };
+    cur.pontos += s.pontos ?? 0;
+    cur.assistencias += s.assistencias ?? 0;
+    cur.bolasTres += s.bolas_tres ?? 0;
+    cur.rebotes += s.rebotes ?? 0;
+    porJogador.set(s.user_id, cur);
+    agg.set(key, porJogador);
+  });
+
+  // Monta as semanas (a partir das que tiveram edições), com o ranking ordenado.
+  const semanas: WeeklyMvpWeek[] = [...edicoesPorSemana.keys()].map((key) => {
+    const porJogador = agg.get(key) ?? new Map<string, Tot>();
+    const ranking: RankedPlayer[] = [...porJogador.entries()]
+      .map(([userId, t]) => ({
+        userId,
+        nome: perfil.get(userId)?.nome ?? null,
+        foto: perfil.get(userId)?.foto ?? null,
+        pontos: t.pontos,
+        assistencias: t.assistencias,
+        bolasTres: t.bolasTres,
+        rebotes: t.rebotes,
+        score: scoreDestaque(t),
+      }))
+      // melhor score primeiro; empate desempata por pontos
+      .sort((a, b) => b.score - a.score || b.pontos - a.pontos);
+
+    const ws = new Date(`${key}T00:00:00`);
+    return {
+      weekStart: key,
+      weekEnd: endOfWeek(ws, { weekStartsOn: 1 }).toISOString().slice(0, 10),
+      edicoes: edicoesPorSemana.get(key) ?? 0,
+      ranking,
+    };
+  });
+
+  // Mais recentes primeiro; no máximo 3 semanas.
+  semanas.sort((a, b) => (a.weekStart < b.weekStart ? 1 : -1));
+  return semanas.slice(0, 3);
+}

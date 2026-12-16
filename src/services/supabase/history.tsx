@@ -8,7 +8,8 @@ export async function getUserHistory(userId: string, now: string) {
         id,
         nome_local,
         data_hora,
-        nivel
+        nivel,
+        series_id
       )
     `)
     .eq('user_id', userId)

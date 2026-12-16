@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Clock, Edit, Pause, Play, Repeat, Trash2 } from 'lucide-react';
+import { ChevronRight, Clock, Edit, Pause, Play, Repeat, Trash2 } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { Nivel } from '@/types/level';
 import { Series } from '@/types/series';
@@ -175,6 +176,12 @@ export default function SeriesList() {
               </div>
 
               <div className="flex flex-wrap gap-2 pt-2">
+                {/* Abre a página pública da série (/recorrente/:seriesId) */}
+                <Button variant="outline" size="sm" asChild>
+                  <Link to={`/recorrente/${s.id}`}>
+                    <ChevronRight className="h-4 w-4 mr-1" /> Ver página
+                  </Link>
+                </Button>
                 <Button
                   variant="outline"
                   size="sm"

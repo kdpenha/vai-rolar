@@ -11,6 +11,7 @@ import NotFound from "./pages/NotFound";
 import ContactPage from "./pages/ContactPage";
 import NewPassword from "./pages/NewPassword";
 import ForgotPassword from "./pages/ForgotPassword";
+import SeriesDetail from "./pages/SeriesDetail";
 import FooterSection from "./components/Footer";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,8 @@ const AppRoutes = () => (
     <Route path="/reset-password" element={<NewPassword />} />
     <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
     <Route path="/contato" element={<ContactPage />} />
+    {/* Página pública de detalhes de uma pelada recorrente (por series_id) */}
+    <Route path="/recorrente/:seriesId" element={<SeriesDetail />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
