@@ -12,6 +12,7 @@ import ContactPage from "./pages/ContactPage";
 import NewPassword from "./pages/NewPassword";
 import ForgotPassword from "./pages/ForgotPassword";
 import SeriesDetail from "./pages/SeriesDetail";
+import Profile from "./pages/Profile";
 import FooterSection from "./components/Footer";
 
 const queryClient = new QueryClient();
@@ -43,6 +44,10 @@ const AppRoutes = () => (
     <Route path="/contato" element={<ContactPage />} />
     {/* Página pública de detalhes de uma pelada recorrente (por series_id) */}
     <Route path="/recorrente/:seriesId" element={<SeriesDetail />} />
+    {/* Perfil do próprio usuário (exige login; o componente redireciona) */}
+    <Route path="/perfil" element={<Profile />} />
+    {/* Perfil público de um jogador qualquer (por user_id) */}
+    <Route path="/jogador/:userId" element={<Profile />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );

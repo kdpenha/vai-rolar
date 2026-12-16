@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { BarChart3, User, Plus, Pencil, Flag, ShieldAlert } from 'lucide-react';
@@ -217,25 +218,31 @@ export default function StatsList({ series }: Props) {
                           >
                             {/* Linha principal: jogador + números */}
                             <div className="flex items-center gap-3">
-                              <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-primary/10">
-                                {s.jogadorFoto ? (
-                                  <img
-                                    src={s.jogadorFoto}
-                                    alt="Foto de perfil"
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <User className="h-8 w-8 p-2 text-primary" />
-                                )}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <span className="block truncate text-sm">{s.jogadorNome || 'Usuário'}</span>
-                                {anulada && (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-destructive">
-                                    <ShieldAlert className="h-3 w-3" /> Anulada por denúncias
-                                  </span>
-                                )}
-                              </div>
+                              {/* Avatar/nome levam ao perfil público do jogador */}
+                              <Link
+                                to={`/jogador/${s.user_id}`}
+                                className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80"
+                              >
+                                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-primary/10">
+                                  {s.jogadorFoto ? (
+                                    <img
+                                      src={s.jogadorFoto}
+                                      alt="Foto de perfil"
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <User className="h-8 w-8 p-2 text-primary" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm">{s.jogadorNome || 'Usuário'}</span>
+                                  {anulada && (
+                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-destructive">
+                                      <ShieldAlert className="h-3 w-3" /> Anulada por denúncias
+                                    </span>
+                                  )}
+                                </div>
+                              </Link>
                               <div className="flex shrink-0 items-center gap-2.5">
                                 <Num label="PTS" valor={s.pontos} anulada={anulada} />
                                 <Num label="AST" valor={s.assistencias} anulada={anulada} />

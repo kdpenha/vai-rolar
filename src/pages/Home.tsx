@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRequireAuth } from '@/hooks/use-require-auth';
 import { Button } from '@/components/ui/button';
@@ -8,7 +9,6 @@ import CreateCourtDialog from '@/components/CreateCourtDialog';
 import LiveList from '@/components/LiveList';
 import HistoryList from '@/components/HistoryList';
 import SeriesList from '@/components/SeriesList';
-import ProfileDialog from '@/components/ProfileDialog';
 import Header from '@/components/Header';
 import Changelog from '@/components/Changelog';
 import SideNav, { HomeView } from '@/components/SideNav';
@@ -18,9 +18,9 @@ export default function Home() {
   const {
     signOut
   } = useAuth();
+  const navigate = useNavigate();
   const { isAuthenticated, requireAuth } = useRequireAuth();
   const [createOpen, setCreateOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [ showChangelog, setShowChangelog ] = useState(false)
   // Feed atualmente exibido (substitui as antigas abas pelo menu lateral)
   const [ view, setView ] = useState<HomeView>('upcoming');
@@ -46,7 +46,7 @@ export default function Home() {
   };
 
   return <div className="min-h-screen bg-background">
-      <Header profileOpen={profileOpen} setProfileOpen={setProfileOpen} signOut={signOut} />
+      <Header signOut={signOut} />
 
       {/* Main Content — menu lateral (desktop) + feed selecionado.
           pb-24 no mobile evita que o conteúdo fique atrás do BottomNav fixo. */}
@@ -74,16 +74,16 @@ export default function Home() {
         </Button>
       </main>
 
-      {/* Navegação inferior (mobile) */}
+      {/* Navegação inferior (mobile). Perfil agora leva à página /perfil
+          (exige login, igual às demais ações pessoais). */}
       <BottomNav
         active={view}
         onChange={setView}
-        onProfile={() => requireAuth(() => setProfileOpen(true))}
+        onProfile={() => requireAuth(() => navigate('/perfil'))}
         showPersonal={isAuthenticated}
       />
 
       <CreateCourtDialog open={createOpen} onOpenChange={setCreateOpen} />
-      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
 
       {showChangelog && (
         <Changelog closeModal={closeModal}/>

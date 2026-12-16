@@ -5,12 +5,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import ThemeToggle from "./ThemeToggle";
 
 interface HeaderProps {
-  profileOpen: boolean;
-  setProfileOpen: React.Dispatch<React.SetStateAction<boolean>>;
   signOut: () => Promise<void>;
 }
 
-export default function Header({ profileOpen, setProfileOpen, signOut }: HeaderProps) {
+export default function Header({ signOut }: HeaderProps) {
     const { user } = useAuth()
 
     // Header neutro/clean: fundo da app com leve blur e borda inferior,
@@ -42,9 +40,13 @@ export default function Header({ profileOpen, setProfileOpen, signOut }: HeaderP
                                     <MessageCircle className="h-5 w-5" />
                                 </Button>
                             </Link>
-                            <Button variant="ghost" size="icon" onClick={() => setProfileOpen(true)}>
-                                <User className="h-5 w-5" />
-                            </Button>
+                            {/* Perfil agora é uma página própria (/perfil) com estatísticas,
+                                em vez de abrir o modal direto. A edição fica num botão lá. */}
+                            <Link to="/perfil">
+                                <Button variant="ghost" size="icon">
+                                    <User className="h-5 w-5" />
+                                </Button>
+                            </Link>
                             <Button variant="ghost" size="icon" onClick={signOut}>
                                 <LogOut className="h-5 w-5" />
                             </Button>

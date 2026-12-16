@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   CalendarDays,
   Users,
@@ -97,13 +98,16 @@ function RankingDesempenho({ config, itens }: { config: RankConfig; itens: StatR
             <span className={cn('w-4 shrink-0 text-center text-sm font-bold', idx === 0 ? 'text-primary' : 'text-muted-foreground')}>
               {idx + 1}
             </span>
-            <Avatar foto={p.foto} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm">{p.nome || 'Usuário'}</p>
-              <p className="text-[11px] text-muted-foreground">
-                {p.edicoes} edição{p.edicoes !== 1 ? 'ões' : ''}
-              </p>
-            </div>
+            {/* Nome/avatar levam ao perfil público do jogador */}
+            <Link to={`/jogador/${p.userId}`} className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80">
+              <Avatar foto={p.foto} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm">{p.nome || 'Usuário'}</p>
+                <p className="text-[11px] text-muted-foreground">
+                  {p.edicoes} edição{p.edicoes !== 1 ? 'ões' : ''}
+                </p>
+              </div>
+            </Link>
             <span className="shrink-0 text-right">
               <span className="text-base font-bold text-primary">{p.valor}</span>
               <span className="ml-1 text-xs text-muted-foreground">
@@ -166,8 +170,11 @@ export default function SeasonStats({ seriesId }: Props) {
                 <span className={cn('w-4 shrink-0 text-center text-sm font-bold', idx === 0 ? 'text-primary' : 'text-muted-foreground')}>
                   {idx + 1}
                 </span>
-                <Avatar foto={p.foto} />
-                <span className="min-w-0 flex-1 truncate text-sm">{p.nome || 'Usuário'}</span>
+                {/* Nome/avatar levam ao perfil público do jogador */}
+                <Link to={`/jogador/${p.userId}`} className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80">
+                  <Avatar foto={p.foto} />
+                  <span className="min-w-0 flex-1 truncate text-sm">{p.nome || 'Usuário'}</span>
+                </Link>
                 <span className="shrink-0 text-sm font-semibold">
                   {p.presencas} <span className="text-xs font-normal text-muted-foreground">jogo{p.presencas !== 1 ? 's' : ''}</span>
                 </span>

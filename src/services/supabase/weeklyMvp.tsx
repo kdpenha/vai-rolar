@@ -27,6 +27,11 @@ export function scoreDestaque(t: {
   return t.pontos + 2 * t.assistencias + t.bolasTres + t.rebotes;
 }
 
+// Jogador rankeado na semana. IMPORTANTE: pontos/assistencias/bolasTres/rebotes
+// são MÉDIAS POR JOGO (1 casa decimal), não a soma da semana — quando a semana
+// tem mais de uma edição, a média normaliza quem jogou mais vezes. `score` é a
+// pontuação de destaque calculada sobre essas médias, e `jogos` é em quantas
+// edições da semana o jogador informou números (contexto da média).
 export interface RankedPlayer {
   userId: string;
   nome: string | null;
@@ -35,6 +40,7 @@ export interface RankedPlayer {
   assistencias: number;
   bolasTres: number;
   rebotes: number;
+  jogos: number;
   score: number;
 }
 
@@ -95,37 +101,56 @@ export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> 
     : { data: [] as { id: string; nome: string; photo_url: string }[] };
   const perfil = new Map((profiles ?? []).map((p) => [p.id, { nome: p.nome, foto: p.photo_url }]));
 
-  // Agrega por semana -> jogador (soma das edições da semana).
-  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number };
+  // Agrega por semana -> jogador. Soma as edições da semana e conta em quantas o
+  // jogador informou números (`jogos`), para depois tirar a MÉDIA por jogo.
+  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; jogos: number };
   const agg = new Map<string, Map<string, Tot>>();
   (stats ?? []).forEach((s) => {
     const key = courtWeek.get(s.court_id);
     if (!key) return;
     const porJogador = agg.get(key) ?? new Map<string, Tot>();
-    const cur = porJogador.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0 };
+    const cur = porJogador.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, jogos: 0 };
     cur.pontos += s.pontos ?? 0;
     cur.assistencias += s.assistencias ?? 0;
     cur.bolasTres += s.bolas_tres ?? 0;
     cur.rebotes += s.rebotes ?? 0;
+    cur.jogos += 1;
     porJogador.set(s.user_id, cur);
     agg.set(key, porJogador);
   });
 
   // Monta as semanas (a partir das que tiveram edições), com o ranking ordenado.
   const semanas: WeeklyMvpWeek[] = [...edicoesPorSemana.keys()].map((key) => {
+    // Arredonda a média para 1 casa decimal (só para exibição).
+    const media1 = (v: number, jogos: number) => (jogos ? Math.round((v / jogos) * 10) / 10 : 0);
+
     const porJogador = agg.get(key) ?? new Map<string, Tot>();
     const ranking: RankedPlayer[] = [...porJogador.entries()]
-      .map(([userId, t]) => ({
-        userId,
-        nome: perfil.get(userId)?.nome ?? null,
-        foto: perfil.get(userId)?.foto ?? null,
-        pontos: t.pontos,
-        assistencias: t.assistencias,
-        bolasTres: t.bolasTres,
-        rebotes: t.rebotes,
-        score: scoreDestaque(t),
-      }))
-      // melhor score primeiro; empate desempata por pontos
+      .map(([userId, t]) => {
+        // Médias por jogo (o que é exibido) e o score calculado sobre elas, para
+        // que o ranking fique coerente com os números mostrados.
+        const mediaPontos = media1(t.pontos, t.jogos);
+        const mediaAssist = media1(t.assistencias, t.jogos);
+        const mediaBolas = media1(t.bolasTres, t.jogos);
+        const mediaReb = media1(t.rebotes, t.jogos);
+        return {
+          userId,
+          nome: perfil.get(userId)?.nome ?? null,
+          foto: perfil.get(userId)?.foto ?? null,
+          pontos: mediaPontos,
+          assistencias: mediaAssist,
+          bolasTres: mediaBolas,
+          rebotes: mediaReb,
+          jogos: t.jogos,
+          score: scoreDestaque({
+            pontos: mediaPontos,
+            assistencias: mediaAssist,
+            bolasTres: mediaBolas,
+            rebotes: mediaReb,
+          }),
+        };
+      })
+      // melhor score (média) primeiro; empate desempata pela média de pontos
       .sort((a, b) => b.score - a.score || b.pontos - a.pontos);
 
     const ws = new Date(`${key}T00:00:00`);

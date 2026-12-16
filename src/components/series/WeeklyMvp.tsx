@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Crown, Trophy, User } from 'lucide-react';
@@ -131,13 +132,16 @@ export default function WeeklyMvp({ seriesId }: Props) {
               <Crown className="h-4 w-4" /> MVP da semana
             </div>
             <div className="flex flex-col items-center gap-2 pt-1">
-              <Avatar foto={mvp.foto} size="lg" />
-              <div>
-                <p className="text-lg font-bold leading-tight">{mvp.nome || 'Usuário'}</p>
-                <p className="text-xs text-muted-foreground">
-                  {labelSemana(semana)} · {semana.edicoes} pelada{semana.edicoes !== 1 ? 's' : ''}
-                </p>
-              </div>
+              {/* Avatar/nome do MVP levam ao perfil público do jogador */}
+              <Link to={`/jogador/${mvp.userId}`} className="flex flex-col items-center gap-2 transition-opacity hover:opacity-80">
+                <Avatar foto={mvp.foto} size="lg" />
+                <div>
+                  <p className="text-lg font-bold leading-tight">{mvp.nome || 'Usuário'}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {labelSemana(semana)} · média em {mvp.jogos} jogo{mvp.jogos !== 1 ? 's' : ''}
+                  </p>
+                </div>
+              </Link>
               <div className="pt-1">
                 <Totais p={mvp} />
               </div>
@@ -168,8 +172,11 @@ export default function WeeklyMvp({ seriesId }: Props) {
                 <span className="w-4 shrink-0 text-center text-sm font-bold text-muted-foreground">
                   {(mvp ? idx + 2 : idx + 1)}
                 </span>
-                <Avatar foto={p.foto} size="sm" />
-                <span className="min-w-0 flex-1 truncate text-sm">{p.nome || 'Usuário'}</span>
+                {/* Nome/avatar levam ao perfil público do jogador */}
+                <Link to={`/jogador/${p.userId}`} className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80">
+                  <Avatar foto={p.foto} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-sm">{p.nome || 'Usuário'}</span>
+                </Link>
                 <Totais p={p} />
               </li>
             ))}
@@ -177,9 +184,9 @@ export default function WeeklyMvp({ seriesId }: Props) {
         </div>
       )}
 
-      {/* Transparência da fórmula */}
+      {/* Transparência da fórmula (números são médias por jogo) */}
       <p className="text-center text-[11px] text-muted-foreground">
-        Pontuação = pontos + 2×assistências + bolas de 3 + rebotes
+        Médias por jogo · Pontuação = média de (pontos + 2×assistências + bolas de 3 + rebotes)
       </p>
     </div>
   );

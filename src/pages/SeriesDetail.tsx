@@ -5,7 +5,6 @@ import { ptBR } from 'date-fns/locale';
 import { ArrowLeft, Calendar, Clock, Users, Repeat } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
-import ProfileDialog from '@/components/ProfileDialog';
 import StatusBadge from '@/components/StatusBadge';
 import SeriesDetailHeader from '@/components/series/SeriesDetailHeader';
 import FeedbackList from '@/components/series/FeedbackList';
@@ -48,9 +47,6 @@ export default function SeriesDetail() {
   const navigate = useNavigate();
   const { signOut } = useAuth();
 
-  // Estado do ProfileDialog (o Header exige essas props, igual à Home)
-  const [profileOpen, setProfileOpen] = useState(false);
-
   const [loading, setLoading] = useState(true);
   const [series, setSeries] = useState<Series | null>(null);
   const [proxima, setProxima] = useState<Court | null>(null);
@@ -85,7 +81,7 @@ export default function SeriesDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header profileOpen={profileOpen} setProfileOpen={setProfileOpen} signOut={signOut} />
+      <Header signOut={signOut} />
 
       <main className="mx-auto max-w-3xl p-4 pb-24 md:pb-8">
         {/* Voltar — volta para a tela anterior (feed, Minhas Recorrentes, etc.) */}
@@ -224,8 +220,6 @@ export default function SeriesDetail() {
           </div>
         )}
       </main>
-
-      <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     </div>
   );
 }
