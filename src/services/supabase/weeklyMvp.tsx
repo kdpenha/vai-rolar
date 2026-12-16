@@ -24,7 +24,7 @@ export function scoreDestaque(t: {
   bolasTres: number;
   rebotes: number;
 }): number {
-  return t.pontos + 2 * t.assistencias + t.bolasTres + t.rebotes;
+  return t.pontos + 1.3 * t.assistencias + t.bolasTres + t.rebotes;
 }
 
 // Jogador rankeado na semana. IMPORTANTE: pontos/assistencias/bolasTres/rebotes
