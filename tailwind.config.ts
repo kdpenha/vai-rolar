@@ -47,6 +47,21 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Status do jogo (ex.: bg-live, text-live, bg-finished)
+        live: {
+          DEFAULT: "hsl(var(--live))",
+          foreground: "hsl(var(--live-foreground))",
+        },
+        finished: {
+          DEFAULT: "hsl(var(--finished))",
+          foreground: "hsl(var(--finished-foreground))",
+        },
+        // Nível do jogo (ex.: bg-level-iniciante, bg-level-rachao)
+        level: {
+          iniciante: "hsl(var(--level-iniciante))",
+          intermediario: "hsl(var(--level-intermediario))",
+          rachao: "hsl(var(--level-rachao))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

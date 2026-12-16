@@ -37,10 +37,10 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-16 p-6 bg-white rounded-2xl shadow-md">
+    <div className="max-w-md mx-auto mt-16 p-6 bg-card rounded-2xl shadow-md">
       <h1 className="text-2xl font-bold mb-4">Contato</h1>
       {success && (
-        <div className="mb-4 text-green-600 font-semibold">
+        <div className="mb-4 text-live font-semibold">
           Sua mensagem foi enviada!
         </div>
       )}

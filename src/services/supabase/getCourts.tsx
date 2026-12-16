@@ -10,8 +10,14 @@ export async function getCourts(page: number, limit: number, status: string, fil
 
   const ascending = dateFilter == 'maisProximos' || dateFilter == undefined ? true : false;
 
+  // Cada feed lê de uma view que colapsa as séries recorrentes a uma ocorrência
+  // (jogos avulsos aparecem todos):
+  //  - agendados  -> `courts_proximos` (a próxima ocorrência de cada série)
+  //  - ao vivo    -> `courts_rolando`  (a ocorrência mais recente de cada série)
+  const fonte = status === 'scheduled' ? 'courts_proximos' : 'courts_rolando';
+
   let courtsQuery = supabase
-    .from('courts')
+    .from(fonte)
     .select('*', { count: 'exact' })
     .range(from, to);
 

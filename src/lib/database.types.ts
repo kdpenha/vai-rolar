@@ -23,7 +23,8 @@ export interface Database {
           label: string,
           started_at: string,
           ended_at: string,
-          status: string
+          status: string,
+          series_id: string | null
         }
         Insert: {
           id?: string
@@ -39,6 +40,7 @@ export interface Database {
           started_at?: string
           ended_at?: string
           status?: string
+          series_id?: string | null
         }
         Update: {
           id?: string
@@ -54,6 +56,55 @@ export interface Database {
           started_at?: string
           ended_at?: string
           status?: string
+          series_id?: string | null
+        }
+        Relationships: []
+      }
+      court_series: {
+        Row: {
+          id: string
+          criado_por: string
+          nome_local: string
+          nivel: string
+          latitude: number | null
+          longitude: number | null
+          label: string | null
+          photo_url: string | null
+          dias_semana: number[]
+          horario: string
+          ativo: boolean
+          until: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          criado_por: string
+          nome_local: string
+          nivel: string
+          latitude?: number | null
+          longitude?: number | null
+          label?: string | null
+          photo_url?: string | null
+          dias_semana: number[]
+          horario: string
+          ativo?: boolean
+          until?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          criado_por?: string
+          nome_local?: string
+          nivel?: string
+          latitude?: number | null
+          longitude?: number | null
+          label?: string | null
+          photo_url?: string | null
+          dias_semana?: number[]
+          horario?: string
+          ativo?: boolean
+          until?: string | null
+          created_at?: string
         }
         Relationships: []
       }
@@ -128,10 +179,58 @@ export interface Database {
       }
     }
     Views: {
-      [_ in never]: never
+      // Feed "Próximos Jogos": agendados futuros, colapsando cada série à sua
+      // ocorrência mais próxima (avulsos aparecem todos). Mesmas colunas de courts.
+      courts_proximos: {
+        Row: {
+          id: string
+          nome_local: string
+          photo_url: string | null
+          latitude: number | null
+          longitude: number | null
+          data_hora: string
+          nivel: string
+          criado_por: string
+          created_at: string
+          label: string
+          started_at: string
+          ended_at: string
+          status: string
+          series_id: string | null
+        }
+      }
+      // Feed "Rolando Agora": live/agendados-passados, colapsando cada série à
+      // sua ocorrência mais recente (avulsos aparecem todos).
+      courts_rolando: {
+        Row: {
+          id: string
+          nome_local: string
+          photo_url: string | null
+          latitude: number | null
+          longitude: number | null
+          data_hora: string
+          nivel: string
+          criado_por: string
+          created_at: string
+          label: string
+          started_at: string
+          ended_at: string
+          status: string
+          series_id: string | null
+        }
+      }
     }
     Functions: {
-      [_ in never]: never
+      // Gera as ocorrências (linhas em courts) de uma série do próprio usuário.
+      gerar_minhas_ocorrencias: {
+        Args: { p_series_id: string }
+        Returns: number
+      }
+      // Geração em lote (usada pelo cron); exposta aqui por completude de tipos.
+      gerar_ocorrencias_series: {
+        Args: { p_series_id?: string; p_horizonte_dias?: number }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

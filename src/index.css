@@ -5,62 +5,104 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * TEMA — direção "clean/moderno": acento ESMERALDA + neutros FRIOS (slate).
+   * :root = tema CLARO (padrão); .dark = tema ESCURO.
+   * O next-themes alterna a classe `dark` no <html> (ver App.tsx) e o Tailwind
+   * (darkMode: ["class"]) responde a ela.
+   * Todas as cores da UI devem sair daqui (tokens), nunca cores literais no componente.
+   */
   :root {
-    --background: 0 0% 7%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 10%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 10%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 24 100% 50%;
+    --background: 210 40% 99%;    /* fundo claro levemente frio */
+    --foreground: 222 47% 11%;    /* slate-900 */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --primary: 160 84% 39%;       /* esmeralda — cor de marca */
     --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 64%;
-    --accent: 24 100% 50%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 160 84% 39%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --ring: 24 100% 50%;
+    --destructive: 0 72% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 160 84% 39%;
     --radius: 0.75rem;
-    --chart-1: 24 100% 50%;
-    --chart-2: 24 80% 40%;
-    --chart-3: 24 60% 30%;
-    --chart-4: 0 0% 30%;
-    --chart-5: 0 0% 40%;
-    --sidebar-background: 0 0% 10%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 24 100% 50%;
+
+    /* Tokens de STATUS do jogo (reutilizados em badges, textos e pulse) */
+    --live: 25 95% 48%;           /* "rolando agora" (laranja quente que destaca do verde) */
+    --live-foreground: 0 0% 100%;
+    --finished: 215 16% 55%;      /* encerrado (cinza frio) */
+    --finished-foreground: 0 0% 100%;
+
+    /* Tokens de NÍVEL do jogo (semáforo) */
+    --level-iniciante: 152 60% 40%;     /* verde */
+    --level-intermediario: 38 92% 45%;  /* âmbar */
+    --level-rachao: 0 72% 50%;          /* vermelho */
+
+    --chart-1: 160 84% 39%;
+    --chart-2: 173 58% 39%;
+    --chart-3: 197 60% 45%;
+    --chart-4: 215 20% 65%;
+    --chart-5: 25 95% 53%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 160 84% 39%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 15%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 24 100% 50%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 222 47% 11%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 160 84% 39%;
   }
 
-  .light {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 7%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 7%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 7%;
-    --primary: 24 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 7%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
-    --accent: 24 100% 50%;
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 24 100% 50%;
+  /* Tema escuro — neutros slate frios + esmeralda mais brilhante */
+  .dark {
+    --background: 222 24% 8%;     /* slate muito escuro, levemente azulado */
+    --foreground: 210 20% 98%;
+    --card: 222 20% 11%;          /* 1º nível de elevação */
+    --card-foreground: 210 20% 98%;
+    --popover: 222 20% 11%;
+    --popover-foreground: 210 20% 98%;
+    --primary: 158 64% 48%;       /* esmeralda mais clara p/ contrastar no escuro */
+    --primary-foreground: 222 47% 11%;
+    --secondary: 217 19% 16%;
+    --secondary-foreground: 210 20% 98%;
+    --muted: 217 19% 16%;
+    --muted-foreground: 215 16% 65%;
+    --accent: 158 64% 48%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 19% 18%;        /* borda suave, pouco contraste */
+    --input: 217 19% 18%;
+    --ring: 158 64% 48%;
+
+    --live: 28 92% 55%;
+    --live-foreground: 222 47% 11%;
+    --finished: 215 14% 45%;
+    --finished-foreground: 0 0% 100%;
+    --level-iniciante: 152 55% 48%;
+    --level-intermediario: 38 92% 52%;
+    --level-rachao: 0 72% 55%;
+
+    --chart-1: 158 64% 48%;
+    --chart-2: 173 58% 45%;
+    --chart-3: 197 65% 55%;
+    --chart-4: 215 20% 55%;
+    --chart-5: 28 92% 58%;
+    --sidebar-background: 222 20% 11%;
+    --sidebar-foreground: 210 20% 98%;
+    --sidebar-primary: 158 64% 48%;
+    --sidebar-primary-foreground: 222 47% 11%;
+    --sidebar-accent: 217 19% 16%;
+    --sidebar-accent-foreground: 210 20% 98%;
+    --sidebar-border: 217 19% 18%;
+    --sidebar-ring: 158 64% 48%;
   }
 }
 

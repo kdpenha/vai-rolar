@@ -23,7 +23,7 @@ export default function FilterDropdown({ dateFilter, setDateFilter, searchTerm, 
         </Button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-60 rounded-md bg-card shadow-lg p-4 z-10 border border-gray-600">
+        <div className="absolute right-0 mt-2 w-60 rounded-md bg-card shadow-lg p-4 z-10 border border-border">
           <SearchInput value={searchTerm} onChange={setSearchTerm} />
           <SortCourt value={dateFilter} onChange={setDateFilter} live={live} />
 

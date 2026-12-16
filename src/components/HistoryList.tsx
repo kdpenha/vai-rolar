@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Calendar, Users } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserHistory } from '@/services/supabase/history';
-
-type Nivel = 'iniciante' | 'intermediario' | 'rachao';
+import NivelBadge from './NivelBadge';
+import { Nivel } from '@/types/level';
 
 interface Court {
   id: string;
@@ -18,18 +16,6 @@ interface Court {
   nivel: Nivel;
   count: number;
 }
-
-const nivelColors: Record<Nivel, string> = {
-  iniciante: 'bg-green-500',
-  intermediario: 'bg-yellow-500',
-  rachao: 'bg-red-500'
-};
-
-const nivelLabels: Record<Nivel, string> = {
-  iniciante: 'Iniciante',
-  intermediario: 'Intermediário',
-  rachao: 'Rachão'
-};
 
 export default function HistoryList() {
   const [courts, setCourts] = useState<Court[]>([]);
@@ -85,9 +71,7 @@ export default function HistoryList() {
           <CardHeader className="pb-2">
             <div className="flex items-start justify-between">
               <h3 className="font-medium">{court.nome_local}</h3>
-              <Badge className={`${nivelColors[court.nivel]} text-white`}>
-                {nivelLabels[court.nivel]}
-              </Badge>
+              <NivelBadge nivel={court.nivel} />
             </div>
           </CardHeader>
           <CardContent className="flex items-center justify-between text-sm text-muted-foreground">

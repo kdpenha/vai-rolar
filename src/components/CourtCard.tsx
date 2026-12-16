@@ -5,17 +5,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat } from 'lucide-react';
 import EditCourtDialog from './EditCourtDialog';
 import AttendeesDialog from './AttendeesDialog';
 import DeleteCourt from './DeleteCourt';
-import { Nivel } from '@/types/level';
+import NivelBadge from './NivelBadge';
+import StatusBadge, { getEffectiveStatus } from './StatusBadge';
 import { Court } from '@/types/court';
 import { Attendance } from '@/types/attendance';
 import FinishCourt from './FinishCourt';
 import { getUser } from '@/services/supabase/getUser';
+import { useRequireAuth } from '@/hooks/use-require-auth';
 
 interface Props {
   court: Court;
@@ -25,18 +27,6 @@ interface Props {
   onUpdate: () => void;
 }
 
-const nivelColors: Record<Nivel, string> = {
-  iniciante: 'bg-green-500',
-  intermediario: 'bg-yellow-500',
-  rachao: 'bg-red-500'
-};
-
-const nivelLabels: Record<Nivel, string> = {
-  iniciante: 'Iniciante',
-  intermediario: 'Intermediário',
-  rachao: 'Rachão'
-};
-
 export default function CourtCard({ court, attendances, isAttending, isOwner, onUpdate }: Props) {
   const [loading, setLoading] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -45,6 +35,7 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
   const [ isLive, setIsLive ] = useState(court.status === 'live');
   const [ isFinished, setIsFinished ] = useState(false);
   const { user } = useAuth();
+  const { requireAuth } = useRequireAuth();
   const [ creator, setCreator ] = useState('')
 
   useEffect( () => {
@@ -104,29 +95,51 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
     court.data_hora.replace(' ', 'T')
   )
 
+  // Status efetivo (mesma regra dos feeds): usado para destacar visualmente
+  // o card quando o jogo está "rolando agora".
+  const rolando = getEffectiveStatus(court) === 'live';
+
   return (
     <>
-      <Card className="overflow-hidden border-border/50 hover:border-primary/50 transition-colors">
+      <Card
+        className={cn(
+          'overflow-hidden transition-colors',
+          rolando
+            ? 'border-live/40 hover:border-live/60'
+            : 'border-border/50 hover:border-primary/50',
+        )}
+      >
         {court.photo_url && (
-          <div className="h-40 overflow-hidden">
-            <img 
-              src={court.photo_url} 
+          <div className="relative h-40 overflow-hidden">
+            <img
+              src={court.photo_url}
               alt={court.nome_local}
               className="w-full h-full object-cover"
             />
+            {/* Status sobreposto no canto da foto para leitura imediata */}
+            <StatusBadge court={court} className="absolute left-2 top-2 backdrop-blur-sm" />
           </div>
         )}
-        
+
         <CardHeader className="pb-2">
-          <div className="flex items-start justify-between">
-            <div>
-              <h3 className="font-semibold text-lg">{court.nome_local}</h3>
-              <Badge className={`${nivelColors[court.nivel]} text-white mt-1`}>
-                {nivelLabels[court.nivel]}
-              </Badge>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 space-y-1.5">
+              <h3 className="font-semibold text-lg truncate">{court.nome_local}</h3>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* Sem foto, o status aparece aqui ao lado do nível */}
+                {!court.photo_url && <StatusBadge court={court} />}
+                <NivelBadge nivel={court.nivel} />
+                {/* Selinho de jogo recorrente (pertence a uma série) */}
+                {court.series_id && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/40 bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                    <Repeat className="h-3 w-3" />
+                    Recorrente
+                  </span>
+                )}
+              </div>
             </div>
             {isOwner && (
-              <div className="flex gap-1">
+              <div className="flex shrink-0 gap-1">
                 <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)}>
                   <Edit className="h-4 w-4" />
                 </Button>
@@ -155,7 +168,7 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
               {(court.status === 'live' ||
                 (court.status === 'scheduled' &&
                 court.data_hora <= new Date().toISOString())) && (
-                  <span className="font-black text-green-400 animate-pulse duration-500">
+                  <span className="font-black text-live animate-pulse duration-500">
                     ROLANDO DESDE{' '}
                   </span>
               )}
@@ -197,20 +210,10 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
               Sair da lista
             </Button>
           ) : (
-            <Button onClick={handleJoin} disabled={loading}>
+            <Button onClick={() => requireAuth(handleJoin)} disabled={loading}>
               Vou Jogar!
             </Button>
           )}
-
-          {/* <Button
-            size="sm" 
-            onClick={
-              () => setEditOpen(true)
-            }
-            className="bg-[oklch(43.2%_0.095_166.913)] hover:bg-[oklch(38%_0.095_166.913)] text-white"
-          >
-            Começar Jogo
-          </Button> */}
 
         </CardFooter>
       </Card>

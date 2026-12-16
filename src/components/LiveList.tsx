@@ -13,6 +13,7 @@ import CourtListDisplay from './CourtListDisplay';
 import FilterDropdown from './FIlterDropdown';
 import { CourtFilters } from '@/types/courtFilters';
 import { getAttendancesWithProfiles } from '@/services/supabase/getAttendancesWithProfiles';
+import { useRequireAuth } from '@/hooks/use-require-auth';
 
 export default function CourtsList() {
   const [courts, setCourts] = useState<Court[]>([]);
@@ -20,6 +21,7 @@ export default function CourtsList() {
   const [loading, setLoading] = useState(true);
   const [openDialog, setOpenDialog] = useState(false);
   const { user } = useAuth();
+  const { requireAuth } = useRequireAuth();
   const [page, setPage] = useState(0);
   const limit = 10;
   const [totalPages, setTotalPages] = useState(1);
@@ -61,7 +63,7 @@ export default function CourtsList() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between">
-        <Button onClick={() => setOpenDialog(true)}>+ Novo Jogo</Button>
+        <Button onClick={() => requireAuth(() => setOpenDialog(true))}>+ Novo Jogo</Button>
         <FilterDropdown 
           dateFilter={dateFilter} 
           setDateFilter={setDateFilter} 

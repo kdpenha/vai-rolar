@@ -64,7 +64,7 @@ export default function ForgotPassword() {
                                 required
                             />
 
-                            <p className='text-sm font-light text-gray-600'>Você receberá um link por e-mail</p>
+                            <p className='text-sm font-light text-muted-foreground'>Você receberá um link por e-mail</p>
                         </div>
 
                         <Button type="submit" className="w-full" disabled={loading}>

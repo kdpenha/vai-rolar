@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
 import { Upload, X } from 'lucide-react';
+import { compressImage } from '@/lib/image';
 
 interface Props {
   open: boolean;
@@ -42,22 +43,26 @@ export default function ProfileDialog({ open, onOpenChange }: Props) {
     }
   }, [open, user]);
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: 'Erro', description: 'A imagem deve ter no máximo 2MB', variant: 'destructive' });
-      return;
-    }
 
     const input = e.target;
     input.value = '';
 
-    setPhoto(file);
+    // Comprime/redimensiona antes de validar: fotos de celular costumam passar
+    // de 2MB, então reduzimos em vez de rejeitar de cara.
+    const compressed = await compressImage(file, { maxDimension: 1024 });
+
+    if (compressed.size > 2 * 1024 * 1024) {
+      toast({ title: 'Erro', description: 'A imagem é muito grande, mesmo após a compressão. Tente outra.', variant: 'destructive' });
+      return;
+    }
+
+    setPhoto(compressed);
     setPhotoPreview(prev => {
       if (prev) URL.revokeObjectURL(prev);
-      return URL.createObjectURL(file);
+      return URL.createObjectURL(compressed);
     });
   };
 
@@ -71,8 +76,13 @@ export default function ProfileDialog({ open, onOpenChange }: Props) {
     if (!user) return;
     setLoading(true);
 
-    let photoUrl = null;
-  
+    // Preserva a foto atual quando nenhuma nova é enviada.
+    // `photoPreview` guarda a URL remota já salva (carregada no useEffect) ou
+    // fica `null` se o usuário removeu a foto; se uma nova foi escolhida, é
+    // sobrescrita pela URL do upload logo abaixo. Isso evita apagar a foto
+    // existente ao salvar só nome/posição.
+    let photoUrl = photoPreview;
+
     if (photo) {
       const ext = photo.name.split('.').pop();
       const randomId = generateId()
@@ -113,7 +123,7 @@ export default function ProfileDialog({ open, onOpenChange }: Props) {
         <form onSubmit={handleSubmit} className="space-y-4">
 
           <div className="space-y-2">
-            <Label>Foto de Perfil (opcional, máx. 2MB)</Label>
+            <Label>Foto de Perfil (opcional)</Label>
             {photoPreview ? (
               <div className="relative rounded-full">
                 <img src={photoPreview} alt="Preview" className="w-40 h-40 object-cover rounded-full m-auto" />
@@ -152,14 +162,15 @@ export default function ProfileDialog({ open, onOpenChange }: Props) {
           </div>
       
           <div className='space-y-2'>
-            <label htmlFor="position" className="block text-sm font-medium text-white-700 mb-1">
-              Posição <span className="border border-orange-500 text-xs font-medium px-1 py-1 rounded-sm bg-orange-600">Novo</span>
+            <label htmlFor="position" className="block text-sm font-medium mb-1">
+              Posição {/* Marcador "Novo" padronizado (mesmo estilo do Header) */}
+              <span className="inline-block rounded-sm border border-primary/40 bg-primary/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">Novo</span>
             </label>
             <select
               id="position"
               value={position}
               onChange={(e) => {setPosition(Number(e.target.value))}}
-              className="block w-full rounded-md text-sm font-medium border border-gray-300 bg-card py-2 px-5 shadow-sm focus:border-orange-500 focus:ring focus:ring-orange-500 focus:ring-opacity-50"
+              className="block w-full rounded-md text-sm font-medium border border-input bg-card py-2 px-5 shadow-sm focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/50"
             >
               <option value="1">Armador</option>
               <option value="2">Ala-Armador</option>

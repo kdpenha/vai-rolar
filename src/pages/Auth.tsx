@@ -106,7 +106,7 @@ export default function Auth() {
                   />
                 </div>
                 <div className='space-y-1'>
-                  <Link to={'/forgot-password'} className='text-sm text-gray-500'>Esqueci minha senha</Link>
+                  <Link to={'/forgot-password'} className='text-sm text-muted-foreground hover:text-foreground transition-colors'>Esqueci minha senha</Link>
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Entrando...' : 'Entrar'}
@@ -159,8 +159,8 @@ export default function Auth() {
         </CardContent>
 
         
-        <div className='text-sm text-gray-300 pb-4 px-4'>
-          <Link to={'/contato'}>Precisa de ajuda? Clique aqui!</Link>
+        <div className='text-sm text-muted-foreground pb-4 px-4'>
+          <Link to={'/contato'} className='hover:text-foreground transition-colors'>Precisa de ajuda? Clique aqui!</Link>
         </div>
 
       </Card>

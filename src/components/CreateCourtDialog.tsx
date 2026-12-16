@@ -13,6 +13,9 @@ import { DialogDescription } from '@radix-ui/react-dialog';
 import { getLatLng } from '@/services/nominatin/getLatLng';
 import LiveNow from './LiveNow';
 import { getLabel } from '@/services/nominatin/getLabel';
+import { compressImage } from '@/lib/image';
+import { Checkbox } from '@/components/ui/checkbox';
+import WeekdayPicker from './WeekdayPicker';
 
 interface Props {
   open: boolean;
@@ -31,22 +34,36 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [ isLive, setIsLive ] = useState(false);
+  // Modo recorrente: cria uma série (court_series) em vez de um jogo avulso
+  const [ recorrente, setRecorrente ] = useState(false);
+  const [ diasSemana, setDiasSemana ] = useState<number[]>([]); // 0=dom ... 6=sáb
+  const [ horario, setHorario ] = useState(''); // 'HH:MM'
   const { user } = useAuth();
   const navigate = useNavigate();
   const generateId = () =>
     `${Date.now()}-${Math.random().toString(36).substring(2, 10)}`;
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      toast({ title: 'Erro', description: 'A imagem deve ter no máximo 2MB', variant: 'destructive' });
+    const input = e.target;
+    input.value = '';
+
+    // Comprime/redimensiona antes de validar: fotos de celular costumam passar
+    // de 2MB, então reduzimos em vez de rejeitar de cara.
+    const compressed = await compressImage(file);
+
+    if (compressed.size > 2 * 1024 * 1024) {
+      toast({ title: 'Erro', description: 'A imagem é muito grande, mesmo após a compressão. Tente outra.', variant: 'destructive' });
       return;
     }
 
-    setPhoto(file);
-    setPhotoPreview(URL.createObjectURL(file));
+    setPhoto(compressed);
+    setPhotoPreview(prev => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(compressed);
+    });
   };
 
   const removePhoto = () => {
@@ -62,19 +79,35 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
     setLongitude('');
     setPhoto(null);
     setPhotoPreview(null);
+    setRecorrente(false);
+    setDiasSemana([]);
+    setHorario('');
+    setIsLive(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+
+    // Validações específicas do modo recorrente
+    if (recorrente && diasSemana.length === 0) {
+      toast({ title: 'Escolha pelo menos um dia da semana' });
+      return;
+    }
+    if (recorrente && !horario) {
+      toast({ title: 'Defina o horário da pelada' });
+      return;
+    }
+
     setLoading(true);
 
     try {
+      // Upload da foto (opcional) — comum aos dois modos
       let photoUrl = null;
 
       if (photo) {
-        const courtId = generateId();
-        const filePath = `${courtId}/foto.jpg`;
+        const storageId = generateId();
+        const filePath = `${storageId}/foto.jpg`;
 
         const { error: uploadError } = await supabase.storage.from('courts').upload(filePath, photo);
         if (uploadError) throw uploadError;
@@ -83,6 +116,7 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
         photoUrl = urlData.publicUrl;
       }
 
+      // Geocodificação do endereço — comum aos dois modos
       const coords = await getLatLng(endereco);
 
       if (!coords) {
@@ -92,31 +126,65 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
       }
 
       const label = await getLabel(coords.lat, coords.lng);
-      const now = new Date();
-      const dataHoraDate = new Date(dataHora);
 
-      if (!isLive && dataHoraDate < now) {
-        toast({ title: 'Só é possível marcar basquetes futuros' });
-        setLoading(false);
-        return;
+      if (recorrente) {
+        // Cria a SÉRIE (molde). As ocorrências de cada semana são geradas
+        // pela função no banco (gerar_minhas_ocorrencias) e pelo cron diário.
+        const { data: serie, error: serieError } = await supabase
+          .from('court_series')
+          .insert({
+            criado_por: user.id,
+            nome_local: nomeLocal,
+            nivel,
+            latitude: coords.lat,
+            longitude: coords.lng,
+            label: label?.label ?? '',
+            photo_url: photoUrl,
+            dias_semana: diasSemana,
+            horario,
+            ativo: true,
+          })
+          .select('id')
+          .single();
+
+        if (serieError) throw serieError;
+
+        // Gera já as primeiras ocorrências, sem esperar o cron do dia seguinte
+        const { error: genError } = await supabase.rpc('gerar_minhas_ocorrencias', {
+          p_series_id: serie.id,
+        });
+        if (genError) throw genError;
+
+        toast({ title: 'Pelada recorrente criada!' });
+      } else {
+        // Jogo avulso (fluxo original)
+        const now = new Date();
+        const dataHoraDate = new Date(dataHora);
+
+        if (!isLive && dataHoraDate < now) {
+          toast({ title: 'Só é possível marcar basquetes futuros' });
+          setLoading(false);
+          return;
+        }
+
+        const { error } = await supabase.from('courts').insert({
+          nome_local: nomeLocal,
+          data_hora: !isLive ? new Date(dataHora).toISOString() : new Date().toISOString(),
+          nivel,
+          criado_por: user.id,
+          photo_url: photoUrl,
+          latitude: coords.lat,
+          longitude: coords.lng,
+          status: isLive ? 'live' : 'scheduled',
+          started_at: isLive ? new Date().toISOString() : null,
+          label: label?.label ?? ''
+        });
+
+        if (error) throw error;
+
+        toast({ title: 'Jogo criado com sucesso!' });
       }
 
-      const { error } = await supabase.from('courts').insert({
-        nome_local: nomeLocal,
-        data_hora: !isLive ? new Date(dataHora).toISOString() : new Date().toISOString(),
-        nivel,
-        criado_por: user.id,
-        photo_url: photoUrl,
-        latitude: coords.lat,
-        longitude: coords.lng, 
-        status: isLive ? 'live' : 'scheduled',
-        started_at: isLive ? new Date().toISOString() : null,
-        label: label?.label ?? ''
-      });
-
-      if (error) throw error;
-
-      toast({ title: 'Jogo criado com sucesso!' });
       onOpenChange(false);
       resetForm();
 
@@ -150,19 +218,55 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
             />
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="dataHora">Data e Hora</Label>
-            <Input
-              id="dataHora"
-              type="datetime-local"
-              value={dataHora}
-              disabled={ isLive }
-              onChange={(e) => setDataHora(e.target.value)}
-              required
+          {/* Alterna entre jogo avulso (data única) e pelada recorrente (dias fixos) */}
+          <div className="flex items-center space-x-2">
+            <Checkbox
+              id="recorrente"
+              checked={recorrente}
+              onCheckedChange={(checked) => {
+                const on = !!checked;
+                setRecorrente(on);
+                if (on) setIsLive(false); // recorrente não combina com "rolando agora"
+              }}
             />
+            <Label htmlFor="recorrente">Repetir toda semana</Label>
           </div>
 
-          <LiveNow value={isLive} onChange={setIsLive} />
+          {recorrente ? (
+            <>
+              <div className="space-y-2">
+                <Label>Dias da semana</Label>
+                <WeekdayPicker value={diasSemana} onChange={setDiasSemana} />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="horario">Horário</Label>
+                <Input
+                  id="horario"
+                  type="time"
+                  value={horario}
+                  onChange={(e) => setHorario(e.target.value)}
+                  required
+                />
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-2">
+                <Label htmlFor="dataHora">Data e Hora</Label>
+                <Input
+                  id="dataHora"
+                  type="datetime-local"
+                  value={dataHora}
+                  disabled={ isLive }
+                  onChange={(e) => setDataHora(e.target.value)}
+                  required
+                />
+              </div>
+
+              <LiveNow value={isLive} onChange={setIsLive} />
+            </>
+          )}
 
           <div className="space-y-2">
             <Label>Nível</Label>
@@ -215,7 +319,7 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
           </div> */}
 
           <div className="space-y-2">
-            <Label>Foto da Quadra (opcional, máx. 2MB)</Label>
+            <Label>Foto da Quadra (opcional)</Label>
             {photoPreview ? (
               <div className="relative">
                 <img src={photoPreview} alt="Preview" className="w-full h-40 object-cover rounded-lg" />

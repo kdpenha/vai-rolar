@@ -13,4 +13,6 @@ export interface Court {
   ended_at: string;
   status: string;
   label: string;
+  // Preenchido quando o jogo é uma ocorrência de uma série recorrente (null = avulso)
+  series_id?: string | null;
 }

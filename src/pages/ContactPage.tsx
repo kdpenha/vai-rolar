@@ -46,7 +46,7 @@ export default function ContactPage() {
       <div className="max-w-md mx-auto mt-16 p-6 bg-card rounded-2xl shadow-md">
           <h1 className="text-2xl font-bold mb-4">Contato</h1>
           {success && (
-              <div className="mb-4 text-green-600 font-semibold">
+              <div className="mb-4 text-live font-semibold">
                 Sua mensagem foi enviada!
               </div>
           )}
@@ -59,7 +59,7 @@ export default function ContactPage() {
                 type="text"
                 value={fullName}
                 onChange={e => setFullName(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400 text-black"
+                className="w-full px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 placeholder="Seu nome"
                 required
               />
@@ -72,7 +72,7 @@ export default function ContactPage() {
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400 text-black"
+                className="w-full px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 placeholder="seu@email.com"
                 required
               />
@@ -84,7 +84,7 @@ export default function ContactPage() {
                 id="message"
                 value={message}
                 onChange={e => setMessage(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-400 text-black"
+                className="w-full px-3 py-2 rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 placeholder="Escreva sua mensagem..."
                 required
               />
@@ -98,7 +98,7 @@ export default function ContactPage() {
               href="https://www.linkedin.com/in/kdpenha/"
               target="_blank"
               rel="noopener noreferrer"
-              className='border-2 border-white px-1 py-1 inline-block rounded-md hover:bg-orange-500 transition-colors'
+              className='border-2 border-border px-1 py-1 inline-block rounded-md hover:bg-primary hover:border-primary transition-colors'
             >
               <Linkedin/>
             </a>
@@ -107,7 +107,7 @@ export default function ContactPage() {
               href="https://www.instagram.com/kdpenha/"
               target="_blank"
               rel="noopener noreferrer"
-              className='border-2 border-white px-1 py-1 inline-block rounded-md hover:bg-orange-500 transition-colors'
+              className='border-2 border-border px-1 py-1 inline-block rounded-md hover:bg-primary hover:border-primary transition-colors'
             >
               <Instagram/>
             </a>

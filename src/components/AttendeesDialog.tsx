@@ -34,7 +34,8 @@ export default function AttendeesDialog({ attendances, open, onOpenChange }: Pro
                     <User className="h-8 w-8 text-primary p-2" />
                   )}
                 </div>
-                <span>{a.nome || 'Usuário'} <span className="border border-orange-500 text-xs font-medium px-1 py-1 rounded-sm bg-fuchsia-900">{positions[a.position - 1]}</span></span>
+                {/* Sigla da posição do jogador: pill tingida com a cor primária (token) */}
+                <span>{a.nome || 'Usuário'} <span className="inline-block rounded-sm border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">{positions[a.position - 1]}</span></span>
               </li>
             ))}
           </ul>
