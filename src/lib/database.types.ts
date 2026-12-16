@@ -208,6 +208,34 @@ export interface Database {
         }
         Relationships: []
       }
+      // Amizades entre usuários (padrão solicitação). Ver migration 20261216_amizades.sql.
+      friendships: {
+        Row: {
+          id: string
+          requester_id: string
+          addressee_id: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          requester_id: string
+          addressee_id: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          requester_id?: string
+          addressee_id?: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       // Estatística auto-reportada por jogador em cada edição de pelada recorrente.
       player_stats: {
         Row: {

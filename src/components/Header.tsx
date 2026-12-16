@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom"
 import { Button } from "./ui/button"
-import { MessageCircle, User, LogOut, LogIn } from 'lucide-react';
+import { MessageCircle, User, LogOut, LogIn, Users } from 'lucide-react';
 import { useAuth } from "@/contexts/AuthContext";
+import { useIncomingRequests } from "@/hooks/use-incoming-requests";
 import ThemeToggle from "./ThemeToggle";
 import InstallButton from "./InstallButton";
 
@@ -11,6 +12,8 @@ interface HeaderProps {
 
 export default function Header({ signOut }: HeaderProps) {
     const { user } = useAuth()
+    // Nº de convites de amizade aguardando resposta -> badge no ícone de Amigos.
+    const pedidosAmizade = useIncomingRequests()
 
     // Header neutro/clean: fundo da app com leve blur e borda inferior,
     // em vez de uma barra colorida inteira. A cor de marca aparece só no "?".
@@ -44,6 +47,26 @@ export default function Header({ signOut }: HeaderProps) {
                                 <Button variant="ghost" size="icon">
                                     <MessageCircle className="h-5 w-5" />
                                 </Button>
+                            </Link>
+                            {/* Amigos: buscar jogadores e gerenciar convites/amizades.
+                                O badge aparece quando há convite(s) aguardando resposta. */}
+                            <Link
+                                to="/amigos"
+                                aria-label={
+                                    pedidosAmizade > 0
+                                        ? `Amigos (${pedidosAmizade} convite(s) pendente(s))`
+                                        : 'Amigos'
+                                }
+                                className="relative"
+                            >
+                                <Button variant="ghost" size="icon">
+                                    <Users className="h-5 w-5" />
+                                </Button>
+                                {pedidosAmizade > 0 && (
+                                    <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
+                                        {pedidosAmizade > 9 ? '9+' : pedidosAmizade}
+                                    </span>
+                                )}
                             </Link>
                             {/* Perfil agora é uma página própria (/perfil) com estatísticas,
                                 em vez de abrir o modal direto. A edição fica num botão lá. */}

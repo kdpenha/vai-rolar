@@ -7,10 +7,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
 import ProfileDialog from '@/components/ProfileDialog';
 import ProfileStatsPanel from '@/components/profile/ProfileStatsPanel';
+import FriendButton from '@/components/friends/FriendButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getProfileStats } from '@/services/supabase/profileStats';
+import { getFriendshipWith } from '@/services/supabase/friends';
 import { ProfileStats } from '@/types/profileStats';
+import { FriendshipInfo } from '@/types/friend';
 
 /*
  * Página de perfil do jogador, com estatísticas.
@@ -44,6 +47,24 @@ export default function Profile() {
   const [stats, setStats] = useState<ProfileStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  // Relação de amizade entre o usuário logado e o dono deste perfil (só faz
+  // sentido num perfil de OUTRO jogador; null = sem relação).
+  const [friendInfo, setFriendInfo] = useState<FriendshipInfo | null>(null);
+
+  // Recarrega a situação da amizade com o jogador deste perfil. Usado ao abrir o
+  // perfil e após cada ação do FriendButton (adicionar/aceitar/remover).
+  function loadFriendship() {
+    if (!user || !targetUserId || isOwnProfile) {
+      setFriendInfo(null);
+      return;
+    }
+    getFriendshipWith(user.id, targetUserId).then(setFriendInfo);
+  }
+
+  useEffect(() => {
+    loadFriendship();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, targetUserId, isOwnProfile]);
 
   useEffect(() => {
     if (!targetUserId) return;
@@ -130,7 +151,7 @@ export default function Profile() {
                 )}
               </div>
 
-              {isOwnProfile && (
+              {isOwnProfile ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -139,6 +160,15 @@ export default function Profile() {
                 >
                   <Pencil className="mr-1.5 h-4 w-4" /> Editar
                 </Button>
+              ) : (
+                // Perfil de outro jogador: botão de amizade (só para logado).
+                <FriendButton
+                  currentUserId={user?.id ?? null}
+                  targetUserId={targetUserId!}
+                  info={friendInfo}
+                  onChanged={loadFriendship}
+                  className="shrink-0"
+                />
               )}
             </div>
 

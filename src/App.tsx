@@ -13,6 +13,7 @@ import NewPassword from "./pages/NewPassword";
 import ForgotPassword from "./pages/ForgotPassword";
 import SeriesDetail from "./pages/SeriesDetail";
 import Profile from "./pages/Profile";
+import Amigos from "./pages/Amigos";
 import FooterSection from "./components/Footer";
 
 const queryClient = new QueryClient();
@@ -48,6 +49,8 @@ const AppRoutes = () => (
     <Route path="/perfil" element={<Profile />} />
     {/* Perfil público de um jogador qualquer (por user_id) */}
     <Route path="/jogador/:userId" element={<Profile />} />
+    {/* Amigos: buscar usuários, enviar/aceitar convites (exige login) */}
+    <Route path="/amigos" element={<Amigos />} />
     <Route path="*" element={<NotFound />} />
   </Routes>
 );
