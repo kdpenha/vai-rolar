@@ -19,6 +19,8 @@ import { Attendance } from '@/types/attendance';
 import FinishCourt from './FinishCourt';
 import { getUser } from '@/services/supabase/getUser';
 import { useRequireAuth } from '@/hooks/use-require-auth';
+import ShareButton from './ShareButton';
+import { courtShareUrl, courtShareText } from '@/lib/share';
 
 interface Props {
   court: Court;
@@ -219,16 +221,25 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
         </CardContent>
         
         <CardFooter className="flex items-center justify-between pt-2 border-t">
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="text-muted-foreground"
-            onClick={() => setAttendeesOpen(true)}
-          >
-            <Users className="h-4 w-4 mr-1" />
-            {attendances.length} confirmado{attendances.length !== 1 ? 's' : ''}
-          </Button>
-          
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={() => setAttendeesOpen(true)}
+            >
+              <Users className="h-4 w-4 mr-1" />
+              {attendances.length} confirmado{attendances.length !== 1 ? 's' : ''}
+            </Button>
+            {/* Compartilhar jogo: deep link /jogo/:id via WhatsApp / share nativo / copiar */}
+            <ShareButton
+              url={courtShareUrl(court.id)}
+              title={court.nome_local}
+              text={courtShareText(court.nome_local)}
+              className="text-muted-foreground"
+            />
+          </div>
+
           {isAttending ? (
             <Button variant="outline" onClick={handleLeave} disabled={loading}>
               Sair da lista
