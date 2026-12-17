@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat, ChevronRight } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat, ChevronRight, MessageSquare } from 'lucide-react';
 import EditCourtDialog from './EditCourtDialog';
 import AttendeesDialog from './AttendeesDialog';
 import DeleteCourt from './DeleteCourt';
@@ -230,6 +230,16 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
             >
               <Users className="h-4 w-4 mr-1" />
               {attendances.length} confirmado{attendances.length !== 1 ? 's' : ''}
+            </Button>
+            {/* Combinar detalhes: leva ao chat do jogo na página /jogo/:id */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground"
+              onClick={() => navigate(`/jogo/${court.id}`)}
+            >
+              <MessageSquare className="h-4 w-4 mr-1" />
+              Comentários
             </Button>
             {/* Compartilhar jogo: deep link /jogo/:id via WhatsApp / share nativo / copiar */}
             <ShareButton

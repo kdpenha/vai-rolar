@@ -4,6 +4,7 @@ import { ArrowLeft, MapPinned } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
 import CourtCard from '@/components/CourtCard';
+import CourtChat from '@/components/court/CourtChat';
 import ShareButton from '@/components/ShareButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -155,6 +156,10 @@ export default function CourtDetail() {
                 size="default"
               />
             </div>
+
+            {/* Chat do jogo: comentários para combinar detalhes. A cada novo
+                comentário, quem está marcado para jogar recebe e-mail. */}
+            <CourtChat courtId={court.id} courtOwnerId={court.criado_por} />
           </div>
         )}
       </main>

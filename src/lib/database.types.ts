@@ -286,6 +286,31 @@ export interface Database {
         }
         Relationships: []
       }
+      // Chat / comentários por jogo (combinar detalhes). Ver migration 20261217_comentarios_jogo.sql.
+      court_comments: {
+        Row: {
+          id: string
+          court_id: string
+          author_id: string
+          comentario: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          court_id: string
+          author_id: string
+          comentario: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          court_id?: string
+          author_id?: string
+          comentario?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       // Estatística auto-reportada por jogador em cada edição de pelada recorrente.
       player_stats: {
         Row: {
