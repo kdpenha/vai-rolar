@@ -23,8 +23,11 @@ export default function ForgotPassword() {
 
         setLoading(true)
 
+        // Usa a origem atual (dev/prod/domínio próprio) em vez de um domínio fixo,
+        // igual ao emailRedirectTo do cadastro. O destino precisa estar na lista de
+        // Redirect URLs do Supabase Auth (ver helpful/email-setup.md).
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: 'https://vai-rolar.pages.dev/reset-password'
+            redirectTo: `${window.location.origin}/reset-password`
         })
         
         if (error) {

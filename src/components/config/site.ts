@@ -1,5 +1,5 @@
 export const siteConfig = {
-  url: "https://vai-rolar.pages.dev/",
+  url: "https://vairolar.date/",
   links: {
     github: "https://github.com/kdpenha/vai-rolar",
     instagram: "https://www.instagram.com/kdpenha",
