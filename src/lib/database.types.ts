@@ -25,6 +25,7 @@ export interface Database {
           ended_at: string,
           status: string,
           series_id: string | null
+          descricao: string | null
         }
         Insert: {
           id?: string
@@ -41,6 +42,7 @@ export interface Database {
           ended_at?: string
           status?: string
           series_id?: string | null
+          descricao?: string | null
         }
         Update: {
           id?: string
@@ -57,6 +59,7 @@ export interface Database {
           ended_at?: string
           status?: string
           series_id?: string | null
+          descricao?: string | null
         }
         Relationships: []
       }
@@ -75,6 +78,7 @@ export interface Database {
           ativo: boolean
           until: string | null
           created_at: string
+          descricao: string | null
         }
         Insert: {
           id?: string
@@ -90,6 +94,7 @@ export interface Database {
           ativo?: boolean
           until?: string | null
           created_at?: string
+          descricao?: string | null
         }
         Update: {
           id?: string
@@ -105,6 +110,7 @@ export interface Database {
           ativo?: boolean
           until?: string | null
           created_at?: string
+          descricao?: string | null
         }
         Relationships: []
       }

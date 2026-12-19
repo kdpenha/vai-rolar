@@ -14,6 +14,7 @@ import FilterDropdown from './FIlterDropdown';
 import { CourtFilters } from '@/types/courtFilters';
 import { getAttendancesWithProfiles } from '@/services/supabase/getAttendancesWithProfiles';
 import { useRequireAuth } from '@/hooks/use-require-auth';
+import { useRealtimeCourts } from '@/hooks/use-realtime-courts';
 
 export default function CourtsList() {
   const [courts, setCourts] = useState<Court[]>([]);
@@ -28,8 +29,10 @@ export default function CourtsList() {
   const [ dateFilter, setDateFilter ] = useState('maisProximos');
   const [ searchTerm, setSearchTerm ] = useState('');
 
-  const fetchData = async (pageNumber: number, filters: CourtFilters = {}) => {
-    setLoading(true);
+  // `silent`: quando true, recarrega SEM piscar o skeleton. Usado pelo Realtime,
+  // para atualizar contagem de confirmados / status sem o flash de carregamento.
+  const fetchData = async (pageNumber: number, filters: CourtFilters = {}, silent = false) => {
+    if (!silent) setLoading(true);
 
     const { searchTerm, dateFilter } = filters;
 
@@ -59,6 +62,10 @@ export default function CourtsList() {
   useEffect(() => {
     fetchData(page);
   }, [ page ]);
+
+  // Realtime: recarrega (silencioso) o feed "Rolando Agora" quando um jogo ou uma
+  // presença muda — reflete na hora quem entrou/saiu e jogos que viraram ao vivo.
+  useRealtimeCourts(() => fetchData(page, { searchTerm, dateFilter }, true));
 
   return (
     <div className="space-y-4">

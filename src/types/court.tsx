@@ -15,4 +15,6 @@ export interface Court {
   label: string;
   // Preenchido quando o jogo é uma ocorrência de uma série recorrente (null = avulso)
   series_id?: string | null;
+  // Texto livre com regras / informações da pelada (null = sem descrição)
+  descricao?: string | null;
 }

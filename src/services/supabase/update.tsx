@@ -10,7 +10,7 @@ import { getLabel } from '../nominatin/getLabel';
 // `undefined` — assim o componente que faz `const { error } = await updateCourt(...)`
 // nunca tenta desestruturar `undefined` (o que lançava exceção e deixava o botão
 // preso em "Salvando..." para sempre).
-export async function updateCourt(court: Court, nomeLocal: string, dataHora: string, nivel: Nivel, endereco: string, isLive: boolean) {
+export async function updateCourt(court: Court, nomeLocal: string, dataHora: string, nivel: Nivel, endereco: string, isLive: boolean, descricao: string | null) {
     const coords = await getLatLng(endereco);
 
     if (!coords) {
@@ -32,7 +32,8 @@ export async function updateCourt(court: Court, nomeLocal: string, dataHora: str
             longitude: coords.lng,
             status: isLive ? 'live' : 'scheduled',
             started_at: isLive ? new Date().toISOString() : null,
-            label: label?.label ?? ''
+            label: label?.label ?? '',
+            descricao,
         })
         .eq('id', court.id)
         .select()

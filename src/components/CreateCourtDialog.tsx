@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -28,6 +29,8 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
   const [endereco, setEndereco] = useState('');
   const [dataHora, setDataHora] = useState('');
   const [nivel, setNivel] = useState<'iniciante' | 'intermediario' | 'rachao'>('iniciante');
+  // Texto livre (regras / informações) da pelada — opcional
+  const [descricao, setDescricao] = useState('');
   const [latitude, setLatitude] = useState('');
   const [longitude, setLongitude] = useState('');
   const [photo, setPhoto] = useState<File | null>(null);
@@ -75,6 +78,7 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
     setNomeLocal('');
     setDataHora('');
     setNivel('iniciante');
+    setDescricao('');
     setLatitude('');
     setLongitude('');
     setPhoto(null);
@@ -100,6 +104,9 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
     }
 
     setLoading(true);
+
+    // Normaliza a descrição: texto vazio/só espaços vira null (sem regras)
+    const descricaoFinal = descricao.trim() || null;
 
     try {
       // Upload da foto (opcional) — comum aos dois modos
@@ -140,6 +147,7 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
             longitude: coords.lng,
             label: label?.label ?? '',
             photo_url: photoUrl,
+            descricao: descricaoFinal,
             dias_semana: diasSemana,
             horario,
             ativo: true,
@@ -177,7 +185,8 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
           longitude: coords.lng,
           status: isLive ? 'live' : 'scheduled',
           started_at: isLive ? new Date().toISOString() : null,
-          label: label?.label ?? ''
+          label: label?.label ?? '',
+          descricao: descricaoFinal,
         });
 
         if (error) throw error;
@@ -290,6 +299,19 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
               onChange={(e) => setEndereco(e.target.value)}
               placeholder="Ex: Rua Garibaldi, Jardim 25 de Agosto"
               required
+            />
+          </div>
+
+          {/* Descrição (opcional): regras ou outras informações da pelada */}
+          <div className="space-y-2">
+            <Label htmlFor="descricao">Descrição / Regras (opcional)</Label>
+            <Textarea
+              id="descricao"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Ex: Levar água. Primeiro a chegar tira o gol."
+              rows={3}
+              maxLength={1000}
             />
           </div>
 

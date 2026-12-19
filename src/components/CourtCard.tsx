@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
-import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat, ChevronRight, MessageSquare } from 'lucide-react';
+import { Calendar, Clock, MapPin, Users, Trash2, Edit, PowerOff, User, Repeat, ChevronRight, MessageSquare, ScrollText } from 'lucide-react';
 import EditCourtDialog from './EditCourtDialog';
 import AttendeesDialog from './AttendeesDialog';
 import DeleteCourt from './DeleteCourt';
@@ -217,6 +217,19 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
               <ChevronRight className="h-4 w-4" />
               <span>Ver mais sobre esta pelada recorrente</span>
             </Link>
+          )}
+          {/* Descrição / regras da pelada (quando o organizador preencheu).
+              whitespace-pre-line preserva as quebras de linha digitadas. */}
+          {court.descricao && (
+            <div className="rounded-lg border border-border/50 bg-muted/40 p-3">
+              <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <ScrollText className="h-3.5 w-3.5" />
+                <span>Descrição / Regras</span>
+              </div>
+              <p className="whitespace-pre-line break-words text-sm text-foreground">
+                {court.descricao}
+              </p>
+            </div>
           )}
         </CardContent>
         

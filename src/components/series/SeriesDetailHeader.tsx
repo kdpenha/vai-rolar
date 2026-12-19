@@ -1,4 +1,4 @@
-import { Clock, MapPin, Repeat } from 'lucide-react';
+import { Clock, MapPin, Repeat, ScrollText } from 'lucide-react';
 import { Series } from '@/types/series';
 import NivelBadge from '@/components/NivelBadge';
 
@@ -84,6 +84,20 @@ export default function SeriesDetailHeader({ series }: Props) {
             </a>
           )}
         </div>
+
+        {/* Descrição / regras da pelada (quando o organizador preencheu).
+            whitespace-pre-line preserva as quebras de linha digitadas. */}
+        {series.descricao && (
+          <div className="rounded-lg border border-border/50 bg-muted/40 p-3">
+            <div className="mb-1 flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+              <ScrollText className="h-3.5 w-3.5" />
+              <span>Descrição / Regras</span>
+            </div>
+            <p className="whitespace-pre-line break-words text-sm text-foreground">
+              {series.descricao}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

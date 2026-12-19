@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Court } from '@/types/court';
 import { Attendance } from '@/types/attendance';
 import { getCourtById } from '@/services/supabase/getCourtById';
+import { useRealtimeCourts } from '@/hooks/use-realtime-courts';
 import { courtShareUrl, courtShareText } from '@/lib/share';
 
 /*
@@ -100,6 +101,10 @@ export default function CourtDetail() {
     if (!court) return;
     return aplicarMetaDoJogo(court);
   }, [court]);
+
+  // Realtime: atualiza confirmados e status deste jogo sem reload (escopado ao id).
+  // `carregar` já é silencioso (não liga o skeleton), então a atualização é suave.
+  useRealtimeCourts(carregar, { courtId });
 
   // isAttending / isOwner são relativos ao usuário logado (como no feed).
   const isAttending = !!user && attendances.some((a) => a.user_id === user.id);

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -31,6 +32,8 @@ export default function EditSeriesDialog({ series, open, onOpenChange, onUpdate 
   const [nivel, setNivel] = useState<Nivel>(series.nivel);
   const [diasSemana, setDiasSemana] = useState<number[]>(series.dias_semana);
   const [horario, setHorario] = useState(series.horario.slice(0, 5)); // 'HH:MM'
+  // Texto livre (regras / informações) da pelada — opcional
+  const [descricao, setDescricao] = useState(series.descricao ?? '');
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -47,11 +50,14 @@ export default function EditSeriesDialog({ series, open, onOpenChange, onUpdate 
 
     setLoading(true);
 
+    // Normaliza a descrição: texto vazio/só espaços vira null (sem regras)
+    const descricaoFinal = descricao.trim() || null;
+
     try {
       // 1) Atualiza o molde da série
       const { error: upErr } = await supabase
         .from('court_series')
-        .update({ nome_local: nomeLocal, nivel, dias_semana: diasSemana, horario })
+        .update({ nome_local: nomeLocal, nivel, dias_semana: diasSemana, horario, descricao: descricaoFinal })
         .eq('id', series.id);
       if (upErr) throw upErr;
 
@@ -75,10 +81,11 @@ export default function EditSeriesDialog({ series, open, onOpenChange, onUpdate 
         });
         if (genErr) throw genErr;
       } else {
-        // Só nome/nível mudaram: atualiza nas já agendadas (preserva confirmações)
+        // Só nome/nível/descrição mudaram: atualiza nas já agendadas (preserva
+        // confirmações). Dias/horário não mudaram, então não precisa recriar.
         const { error: occErr } = await supabase
           .from('courts')
-          .update({ nome_local: nomeLocal, nivel })
+          .update({ nome_local: nomeLocal, nivel, descricao: descricaoFinal })
           .eq('series_id', series.id)
           .eq('status', 'scheduled')
           .gte('data_hora', nowIso);
@@ -145,6 +152,20 @@ export default function EditSeriesDialog({ series, open, onOpenChange, onUpdate 
                 <SelectItem value="rachao">Rachão</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+          {/* Descrição (opcional): regras ou outras informações da pelada.
+              Atualiza o molde e as ocorrências futuras ainda agendadas. */}
+          <div className="space-y-2">
+            <Label htmlFor="edit-serie-descricao">Descrição / Regras (opcional)</Label>
+            <Textarea
+              id="edit-serie-descricao"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Ex: Levar colete claro e escuro. Primeiro a chegar arma os times. R$10 a quadra."
+              rows={3}
+              maxLength={1000}
+            />
           </div>
 
           <Button type="submit" className="w-full" disabled={loading}>

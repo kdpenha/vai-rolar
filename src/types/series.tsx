@@ -18,4 +18,6 @@ export interface Series {
   ativo: boolean;
   until: string | null;
   created_at: string;
+  // Texto livre com regras / informações da pelada (copiado para cada ocorrência)
+  descricao: string | null;
 }

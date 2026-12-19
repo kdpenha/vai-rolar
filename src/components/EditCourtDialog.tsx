@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -33,6 +34,8 @@ export default function EditCourtDialog({ court, open, onOpenChange, onUpdate }:
 
   const [dataHora, setDataHora] = useState(localDateTime)
   const [nivel, setNivel] = useState<Nivel>(court.nivel);
+  // Texto livre (regras / informações) da pelada — opcional
+  const [descricao, setDescricao] = useState(court.descricao ?? '');
   const [loading, setLoading] = useState(false);
 
   const fetchData = async () => {
@@ -54,7 +57,7 @@ export default function EditCourtDialog({ court, open, onOpenChange, onUpdate }:
     // try/finally garante que o estado de "Salvando..." é sempre encerrado,
     // mesmo que o geocoding/Supabase lance uma exceção (ex.: Nominatim fora do ar).
     try {
-      const { error } = await updateCourt(court, nomeLocal, dataHora, nivel, endereco, isLive);
+      const { error } = await updateCourt(court, nomeLocal, dataHora, nivel, endereco, isLive, descricao.trim() || null);
 
       if (error) {
         toast({ title: 'Erro', description: error.message, variant: 'destructive' });
@@ -129,6 +132,19 @@ export default function EditCourtDialog({ court, open, onOpenChange, onUpdate }:
               onChange={(e) => setEndereco(e.target.value)}
               placeholder="Ex: Rua Garibaldi, Jardim 25 de Agosto"
               required
+            />
+          </div>
+
+          {/* Descrição (opcional): regras ou outras informações da pelada */}
+          <div className="space-y-2">
+            <Label htmlFor="edit-descricao">Descrição / Regras (opcional)</Label>
+            <Textarea
+              id="edit-descricao"
+              value={descricao}
+              onChange={(e) => setDescricao(e.target.value)}
+              placeholder="Ex: Levar colete claro e escuro. Primeiro a chegar arma os times. R$10 a quadra."
+              rows={3}
+              maxLength={1000}
             />
           </div>
 
