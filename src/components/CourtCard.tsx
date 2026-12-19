@@ -41,6 +41,8 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
   const { requireAuth } = useRequireAuth();
   const navigate = useNavigate();
   const [ creator, setCreator ] = useState('')
+  // Quantidade de comentários do jogo (exibida no botão "Comentários").
+  const [ commentCount, setCommentCount ] = useState(0)
 
   // Jogo recorrente: o card inteiro leva à página da série (/recorrente/:seriesId).
   // Ignora cliques que caíram em elementos interativos (botões/links/foto-mapa)
@@ -60,6 +62,16 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
       }
     })
   }, [])
+
+  // Conta os comentários do jogo (head: true -> só o número, sem baixar linhas).
+  useEffect(() => {
+    if (!court?.id) return;
+    supabase
+      .from('court_comments')
+      .select('*', { count: 'exact', head: true })
+      .eq('court_id', court.id)
+      .then(({ count }) => setCommentCount(count ?? 0));
+  }, [court?.id])
 
   const handleJoin = async () => {
     if (!user) return;
@@ -233,46 +245,61 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
           )}
         </CardContent>
         
-        <CardFooter className="flex items-center justify-between pt-2 border-t">
-          <div className="flex items-center gap-1">
+        {/* Rodapé empilhado: ações secundárias (que podem quebrar linha em telas
+            estreitas) e, embaixo, o botão de presença como CTA de largura cheia —
+            assim ele nunca é espremido pelos botões da esquerda. */}
+        <CardFooter className="flex flex-col items-stretch gap-2 pt-2 border-t">
+          {/* Linha única (sem quebra): em telas estreitas os rótulos somem e ficam
+              só os ícones, pra "confirmados", "Comentários" e compartilhar caberem
+              sempre juntos. Padding reduzido (px-2) ajuda a espremer os três. */}
+          <div className="flex items-center gap-0.5">
             <Button
               variant="ghost"
               size="sm"
-              className="text-muted-foreground"
+              className="shrink-0 px-2 text-muted-foreground"
               onClick={() => setAttendeesOpen(true)}
             >
-              <Users className="h-4 w-4 mr-1" />
-              {attendances.length} confirmado{attendances.length !== 1 ? 's' : ''}
+              <Users className="h-4 w-4" />
+              <span className="ml-1">
+                {attendances.length}
+                <span className="hidden sm:inline">
+                  {' '}confirmado{attendances.length !== 1 ? 's' : ''}
+                </span>
+              </span>
             </Button>
             {/* Combinar detalhes: leva ao chat do jogo na página /jogo/:id */}
             <Button
               variant="ghost"
               size="sm"
-              className="text-muted-foreground"
+              className="shrink-0 px-2 text-muted-foreground"
               onClick={() => navigate(`/jogo/${court.id}`)}
             >
-              <MessageSquare className="h-4 w-4 mr-1" />
-              Comentários
+              <MessageSquare className="h-4 w-4" />
+              <span className="ml-1">
+                {commentCount}
+                <span className="hidden sm:inline">
+                  {' '}comentário{commentCount !== 1 ? 's' : ''}
+                </span>
+              </span>
             </Button>
             {/* Compartilhar jogo: deep link /jogo/:id via WhatsApp / share nativo / copiar */}
             <ShareButton
               url={courtShareUrl(court.id)}
               title={court.nome_local}
               text={courtShareText(court.nome_local)}
-              className="text-muted-foreground"
+              className="shrink-0 px-2 text-muted-foreground"
             />
           </div>
 
           {isAttending ? (
-            <Button variant="outline" onClick={handleLeave} disabled={loading}>
+            <Button variant="outline" className="w-full" onClick={handleLeave} disabled={loading}>
               Sair da lista
             </Button>
           ) : (
-            <Button onClick={() => requireAuth(handleJoin)} disabled={loading}>
+            <Button className="w-full" onClick={() => requireAuth(handleJoin)} disabled={loading}>
               Vou Jogar!
             </Button>
           )}
-
         </CardFooter>
       </Card>
 
