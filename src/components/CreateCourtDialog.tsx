@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from '@/hooks/use-toast';
-import { Upload, X } from 'lucide-react';
+import { Upload, X, ShieldCheck, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { DialogDescription } from '@radix-ui/react-dialog';
 import { getLatLng } from '@/services/nominatin/getLatLng';
@@ -17,6 +17,9 @@ import { getLabel } from '@/services/nominatin/getLabel';
 import { compressImage } from '@/lib/image';
 import { Checkbox } from '@/components/ui/checkbox';
 import WeekdayPicker from './WeekdayPicker';
+import { getFriendOverview } from '@/services/supabase/friends';
+import { addSeriesAdmin } from '@/services/supabase/seriesAdmins';
+import { UserLite } from '@/types/friend';
 
 interface Props {
   open: boolean;
@@ -41,6 +44,12 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
   const [ recorrente, setRecorrente ] = useState(false);
   const [ diasSemana, setDiasSemana ] = useState<number[]>([]); // 0=dom ... 6=sáb
   const [ horario, setHorario ] = useState(''); // 'HH:MM'
+  // Co-administradores escolhidos já na criação da série recorrente. São amigos
+  // do usuário (só amigos podem virar admin) que poderão gerenciar a pelada
+  // (editar/pausar) junto com o dono. Carregados sob demanda ao ligar "recorrente".
+  const [ friends, setFriends ] = useState<UserLite[]>([]);
+  const [ friendsLoaded, setFriendsLoaded ] = useState(false);
+  const [ adminIds, setAdminIds ] = useState<string[]>([]);
   const { user } = useAuth();
   const navigate = useNavigate();
   const generateId = () =>
@@ -74,6 +83,22 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
     setPhotoPreview(null);
   };
 
+  // Carrega (uma vez) os amigos do usuário para oferecê-los como co-admins da
+  // série. Chamado ao ligar "Repetir toda semana" — não busca à toa em jogo avulso.
+  const carregarAmigos = async () => {
+    if (!user) return;
+    const overview = await getFriendOverview(user.id);
+    setFriends(overview.friends.map((f) => f.user));
+    setFriendsLoaded(true);
+  };
+
+  // Marca/desmarca um amigo como co-admin a ser adicionado na criação.
+  const toggleAdmin = (id: string) => {
+    setAdminIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
   const resetForm = () => {
     setNomeLocal('');
     setDataHora('');
@@ -86,6 +111,7 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
     setRecorrente(false);
     setDiasSemana([]);
     setHorario('');
+    setAdminIds([]);
     setIsLive(false);
   };
 
@@ -163,7 +189,25 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
         });
         if (genError) throw genError;
 
-        toast({ title: 'Pelada recorrente criada!' });
+        // Adiciona os co-administradores escolhidos (amigos). A série já existe,
+        // então uma falha aqui NÃO desfaz a criação: avisamos e seguimos.
+        if (adminIds.length > 0) {
+          const results = await Promise.all(
+            adminIds.map((id) => addSeriesAdmin(serie.id, id, user.id)),
+          );
+          const falhou = results.filter((r) => r.error).length;
+          if (falhou > 0) {
+            toast({
+              title: 'Pelada recorrente criada',
+              description: `Mas ${falhou} administrador(es) não puderam ser adicionados.`,
+              variant: 'destructive',
+            });
+          } else {
+            toast({ title: 'Pelada recorrente criada!' });
+          }
+        } else {
+          toast({ title: 'Pelada recorrente criada!' });
+        }
       } else {
         // Jogo avulso (fluxo original)
         const now = new Date();
@@ -235,7 +279,10 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
               onCheckedChange={(checked) => {
                 const on = !!checked;
                 setRecorrente(on);
-                if (on) setIsLive(false); // recorrente não combina com "rolando agora"
+                if (on) {
+                  setIsLive(false); // recorrente não combina com "rolando agora"
+                  if (!friendsLoaded) carregarAmigos(); // carrega amigos p/ admins
+                }
               }}
             />
             <Label htmlFor="recorrente">Repetir toda semana</Label>
@@ -257,6 +304,51 @@ export default function CreateCourtDialog({ open, onOpenChange, onCreated }: Pro
                   onChange={(e) => setHorario(e.target.value)}
                   required
                 />
+              </div>
+
+              {/* Administradores (opcional): amigos que poderão gerenciar a
+                  série junto do dono. Só amigos podem virar admin (RLS). */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-primary" /> Administradores (opcional)
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Amigos selecionados poderão editar e pausar esta pelada junto com você.
+                </p>
+                {friends.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border/60 p-3 text-sm text-muted-foreground">
+                    Você ainda não tem amigos para adicionar como administradores.
+                  </p>
+                ) : (
+                  <ul className="max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                    {friends.map((f) => {
+                      const selecionado = adminIds.includes(f.id);
+                      return (
+                        <li key={f.id}>
+                          <button
+                            type="button"
+                            onClick={() => toggleAdmin(f.id)}
+                            className={`flex w-full items-center gap-2 rounded-lg border p-2 text-left text-sm transition-colors ${
+                              selecionado
+                                ? 'border-primary bg-primary/10'
+                                : 'border-border/50 hover:bg-muted/50'
+                            }`}
+                          >
+                            <span className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-primary/10">
+                              {f.photoUrl ? (
+                                <img src={f.photoUrl} alt={f.nome ?? 'Jogador'} className="h-full w-full object-cover" />
+                              ) : (
+                                <User className="h-8 w-8 p-1.5 text-primary" />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate font-medium">{f.nome || 'Jogador'}</span>
+                            {selecionado && <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
             </>
           ) : (
