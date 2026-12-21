@@ -8,6 +8,7 @@ import Header from '@/components/Header';
 import ProfileDialog from '@/components/ProfileDialog';
 import ProfileStatsPanel from '@/components/profile/ProfileStatsPanel';
 import ProfileWall from '@/components/profile/ProfileWall';
+import UserBadges from '@/components/badges/UserBadges';
 import FriendButton from '@/components/friends/FriendButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -154,6 +155,8 @@ export default function Profile() {
                     })}
                   </p>
                 )}
+                {/* Badges (distintivos) do jogador, logo abaixo do nome. */}
+                {targetUserId && <UserBadges userId={targetUserId} className="mt-2" />}
               </div>
 
               {isOwnProfile ? (

@@ -24,7 +24,10 @@ export default function AttendeesDialog({ attendances, open, onOpenChange }: Pro
             Ninguém confirmou ainda
           </p>
         ) : (
-          <ul className="space-y-2">
+          /* Lista rolável: trava a altura (~60% da viewport) e rola só a lista,
+             para não estourar a tela no celular quando há muita gente confirmada.
+             pr-1 evita o scrollbar colar nos itens. */
+          <ul className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
             {attendances.map((a) => (
               <li key={a.user_id}>
                 {/* Todo o item leva ao perfil público do jogador */}

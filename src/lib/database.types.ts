@@ -159,6 +159,96 @@ export interface Database {
         }
         Relationships: []
       }
+      // Admins GLOBAIS do app (gerenciam badges). Ver migration 20261221_badges.sql.
+      system_admins: {
+        Row: {
+          user_id: string
+          created_at: string
+        }
+        Insert: {
+          user_id: string
+          created_at?: string
+        }
+        Update: {
+          user_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      // Catálogo de badges (distintivos) do app, com estilo personalizável.
+      badges: {
+        Row: {
+          id: string
+          slug: string
+          label: string
+          descricao: string | null
+          icon: string | null
+          text_color: string
+          bg_color: string
+          border_color: string
+          glow: boolean
+          glow_color: string | null
+          sort_order: number
+          created_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          slug: string
+          label: string
+          descricao?: string | null
+          icon?: string | null
+          text_color?: string
+          bg_color?: string
+          border_color?: string
+          glow?: boolean
+          glow_color?: string | null
+          sort_order?: number
+          created_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          slug?: string
+          label?: string
+          descricao?: string | null
+          icon?: string | null
+          text_color?: string
+          bg_color?: string
+          border_color?: string
+          glow?: boolean
+          glow_color?: string | null
+          sort_order?: number
+          created_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      // Junção jogador <-> badge (quem ganhou o quê).
+      user_badges: {
+        Row: {
+          id: string
+          badge_id: string
+          user_id: string
+          awarded_by: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          badge_id: string
+          user_id: string
+          awarded_by?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          badge_id?: string
+          user_id?: string
+          awarded_by?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           id: string

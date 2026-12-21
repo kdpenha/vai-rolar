@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom"
 import { Button } from "./ui/button"
-import { MessageCircle, User, LogOut, LogIn, Users } from 'lucide-react';
+import { MessageCircle, User, LogOut, LogIn, Users, Shield } from 'lucide-react';
 import { useAuth } from "@/contexts/AuthContext";
 import { useIncomingRequests } from "@/hooks/use-incoming-requests";
+import { useSystemAdmin } from "@/hooks/use-system-admin";
 import ThemeToggle from "./ThemeToggle";
 import InstallButton from "./InstallButton";
 
@@ -14,6 +15,8 @@ export default function Header({ signOut }: HeaderProps) {
     const { user } = useAuth()
     // Nº de convites de amizade aguardando resposta -> badge no ícone de Amigos.
     const pedidosAmizade = useIncomingRequests()
+    // Admin do sistema -> mostra o atalho para o painel de badges (/admin/badges).
+    const { isAdmin } = useSystemAdmin()
 
     // Header neutro/clean: fundo da app com leve blur e borda inferior,
     // em vez de uma barra colorida inteira. A cor de marca aparece só no "?".
@@ -68,6 +71,15 @@ export default function Header({ signOut }: HeaderProps) {
                                     </span>
                                 )}
                             </Link>
+                            {/* Atalho para o painel de admin do sistema (gerenciar
+                                badges). Aparece só para admins do sistema. */}
+                            {isAdmin && (
+                                <Link to="/admin/badges" aria-label="Painel de badges (admin)">
+                                    <Button variant="ghost" size="icon">
+                                        <Shield className="h-5 w-5" />
+                                    </Button>
+                                </Link>
+                            )}
                             {/* Perfil agora é uma página própria (/perfil) com estatísticas,
                                 em vez de abrir o modal direto. A edição fica num botão lá. */}
                             <Link to="/perfil">

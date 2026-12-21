@@ -119,3 +119,25 @@
     letter-spacing: 0.05em;
   }
 }
+
+@layer utilities {
+  /*
+   * Brilho ("glow") das badges — box-shadow pulsante. A cor vem da variável CSS
+   * --badge-glow, setada inline pelo componente BadgeChip a partir da cor que o
+   * admin escolheu (dado, não token de tema). Só aplicado às badges com glow=true.
+   */
+  @keyframes badge-glow-pulse {
+    0%, 100% { box-shadow: 0 0 3px 0 var(--badge-glow, transparent); }
+    50%      { box-shadow: 0 0 9px 2px var(--badge-glow, transparent); }
+  }
+  .badge-glow {
+    animation: badge-glow-pulse 2.2s ease-in-out infinite;
+  }
+  /* Respeita quem pede menos movimento: mantém o brilho, sem pulsar. */
+  @media (prefers-reduced-motion: reduce) {
+    .badge-glow {
+      animation: none;
+      box-shadow: 0 0 6px 1px var(--badge-glow, transparent);
+    }
+  }
+}
