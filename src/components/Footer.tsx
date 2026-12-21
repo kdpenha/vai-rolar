@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import { Link } from "react-router-dom";
 
 import { siteConfig } from "./config/site";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,9 @@ import { ModeToggle } from "@/components/ui/mode-toggle";
 interface FooterLink {
   text: string;
   href: string;
+  // internal = rota interna do app (react-router, sem reload); caso contrário
+  // é um link externo (abre em nova aba).
+  internal?: boolean;
 }
 
 interface FooterColumnProps {
@@ -41,6 +45,9 @@ export default function FooterSection({
     {
       title: "Contato",
       links: [
+        // "Fale com o dev" leva ao formulário de contato (/contato), que antes
+        // ficava num ícone no Header e agora vive só aqui no footer.
+        { text: "Fale com o dev", href: "/contato", internal: true },
         { text: "Linkedin", href: siteConfig.links.linkedin },
         { text: "Instagram", href: siteConfig.links.instagram },
       ],
@@ -65,16 +72,27 @@ export default function FooterSection({
                 {columns.map((column, index) => (
                 <FooterColumn key={index}>
                     <h3 className="text-md pt-1 font-semibold">{column.title}</h3>
-                    {column.links.map((link, linkIndex) => (
-                    <a
-                        key={linkIndex}
-                        href={link.href}
-                        target="blank"
-                        className="text-muted-foreground text-sm"
-                    >
-                        {link.text}
-                    </a>
-                    ))}
+                    {column.links.map((link, linkIndex) =>
+                      link.internal ? (
+                        // Rota interna: usa o Link do react-router (sem reload).
+                        <Link
+                            key={linkIndex}
+                            to={link.href}
+                            className="text-muted-foreground text-sm"
+                        >
+                            {link.text}
+                        </Link>
+                      ) : (
+                        <a
+                            key={linkIndex}
+                            href={link.href}
+                            target="blank"
+                            className="text-muted-foreground text-sm"
+                        >
+                            {link.text}
+                        </a>
+                      )
+                    )}
                 </FooterColumn>
                 ))}
             </div>

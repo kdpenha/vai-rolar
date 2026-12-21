@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom"
 import { Button } from "./ui/button"
-import { MessageCircle, User, LogOut, LogIn, Users, Shield } from 'lucide-react';
+import { User, LogOut, LogIn, Users, Shield } from 'lucide-react';
 import { useAuth } from "@/contexts/AuthContext";
 import { useIncomingRequests } from "@/hooks/use-incoming-requests";
 import { useSystemAdmin } from "@/hooks/use-system-admin";
@@ -43,14 +43,8 @@ export default function Header({ signOut }: HeaderProps) {
 
                     {user ? (
                         <>
-                            <Link
-                                to="/contato"
-                                className="text-sm font-medium opacity-90 hover:opacity-100 transition"
-                            >
-                                <Button variant="ghost" size="icon">
-                                    <MessageCircle className="h-5 w-5" />
-                                </Button>
-                            </Link>
+                            {/* Contato saiu do menu/header — agora fica só no footer
+                                (link "Fale com o dev" → /contato). */}
                             {/* Amigos: buscar jogadores e gerenciar convites/amizades.
                                 O badge aparece quando há convite(s) aguardando resposta. */}
                             <Link
