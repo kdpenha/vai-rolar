@@ -78,41 +78,38 @@ export default function HistoryList() {
   return (
     <div className="space-y-4">
       {courts.map((court) => {
-        // Só peladas de uma série têm tela de detalhe para abrir.
-        const clicavel = !!court.series_id;
-        const abrir = () => court.series_id && navigate(`/recorrente/${court.series_id}`);
+        // Todo card do histórico abre a tela da pelada:
+        //  - recorrente -> página da série (/recorrente/:id), com a aba Estatísticas;
+        //  - avulsa     -> página do jogo (/jogo/:id), onde a seção de estatística
+        //    aparece mesmo com a pelada já encerrada (dá para lançar/ver os números
+        //    depois do fim).
+        const isSerie = !!court.series_id;
+        const abrir = () =>
+          navigate(isSerie ? `/recorrente/${court.series_id}` : `/jogo/${court.id}`);
 
         return (
           <Card
             key={court.id}
-            className={`border-border/30 opacity-75 ${
-              clicavel
-                ? 'cursor-pointer opacity-100 transition-colors hover:border-primary/40 hover:bg-muted/40'
-                : ''
-            }`}
-            onClick={clicavel ? abrir : undefined}
-            role={clicavel ? 'button' : undefined}
-            tabIndex={clicavel ? 0 : undefined}
-            onKeyDown={
-              clicavel
-                ? (e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      abrir();
-                    }
-                  }
-                : undefined
-            }
+            className="cursor-pointer border-border/30 transition-colors hover:border-primary/40 hover:bg-muted/40"
+            onClick={abrir}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                abrir();
+              }
+            }}
           >
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between gap-2">
                 <h3 className="flex min-w-0 items-center gap-1.5 font-medium">
-                  {clicavel && <Repeat className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                  {isSerie && <Repeat className="h-3.5 w-3.5 shrink-0 text-primary" />}
                   <span className="truncate">{court.nome_local}</span>
                 </h3>
                 <div className="flex shrink-0 items-center gap-2">
                   <NivelBadge nivel={court.nivel} />
-                  {clicavel && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
                 </div>
               </div>
             </CardHeader>

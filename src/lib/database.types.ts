@@ -321,7 +321,7 @@ export interface Database {
       player_stats: {
         Row: {
           id: string
-          series_id: string
+          series_id: string | null
           court_id: string
           user_id: string
           pontos: number | null
@@ -334,7 +334,7 @@ export interface Database {
         }
         Insert: {
           id?: string
-          series_id: string
+          series_id?: string | null
           court_id: string
           user_id: string
           pontos?: number | null
@@ -347,7 +347,7 @@ export interface Database {
         }
         Update: {
           id?: string
-          series_id?: string
+          series_id?: string | null
           court_id?: string
           user_id?: string
           pontos?: number | null

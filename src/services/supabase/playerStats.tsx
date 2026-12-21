@@ -57,6 +57,49 @@ export async function getStatsBySeries(seriesId: string): Promise<Map<string, Pl
 }
 
 /*
+ * Carrega as estatísticas de UMA pelada (um court_id), já enriquecidas com o
+ * perfil (nome/foto) de cada jogador e ordenadas (válidas primeiro, depois por
+ * pontos desc). Serve tanto para pelada avulsa quanto para uma edição de série —
+ * é a versão "por jogo" do getStatsBySeries, usada na página /jogo/:id
+ * (componente CourtStats).
+ */
+export async function getStatsByCourt(courtId: string): Promise<PlayerStatComJogador[]> {
+  const { data: stats } = await supabase
+    .from('player_stats')
+    .select('*')
+    .eq('court_id', courtId);
+
+  if (!stats || stats.length === 0) return [];
+
+  const userIds = [...new Set(stats.map((s) => s.user_id))];
+  const { data: profiles } = await supabase
+    .from('profiles')
+    .select('id, nome, photo_url')
+    .in('id', userIds);
+
+  const perfilPorId = new Map(
+    (profiles ?? []).map((p) => [p.id, { nome: p.nome, photo_url: p.photo_url }]),
+  );
+
+  const lista: PlayerStatComJogador[] = stats.map((s) => {
+    const perfil = perfilPorId.get(s.user_id);
+    return {
+      ...(s as PlayerStat),
+      jogadorNome: perfil?.nome ?? null,
+      jogadorFoto: perfil?.photo_url ?? null,
+    };
+  });
+
+  // Válidas primeiro, anuladas por último; dentro de cada grupo, pontos desc.
+  lista.sort((a, b) => {
+    if (a.anulada !== b.anulada) return a.anulada ? 1 : -1;
+    return (b.pontos ?? -1) - (a.pontos ?? -1);
+  });
+
+  return lista;
+}
+
+/*
  * Em quais das edições informadas o usuário participou (tem attendance).
  * Usado para liberar o botão "informar meus números" só onde ele jogou.
  */
@@ -76,7 +119,7 @@ export async function getMyParticipation(courtIds: string[], userId: string): Pr
  * participou da edição.
  */
 export async function upsertMyStats(params: {
-  seriesId: string;
+  seriesId: string | null; // null em pelada avulsa (sem série)
   courtId: string;
   userId: string;
   pontos?: number | null;

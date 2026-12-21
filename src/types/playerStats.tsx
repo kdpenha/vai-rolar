@@ -5,7 +5,7 @@
  */
 export interface PlayerStat {
   id: string;
-  series_id: string;
+  series_id: string | null; // null em pelada avulsa (sem série)
   court_id: string;
   user_id: string;
   pontos: number | null;

@@ -13,6 +13,7 @@ import Header from '@/components/Header';
 import Changelog from '@/components/Changelog';
 import SideNav, { HomeView } from '@/components/SideNav';
 import BottomNav from '@/components/BottomNav';
+import LivePeladaStatsBanner from '@/components/stats/LivePeladaStatsBanner';
 
 export default function Home() {
   const {
@@ -24,7 +25,7 @@ export default function Home() {
   const [ showChangelog, setShowChangelog ] = useState(false)
   // Feed atualmente exibido (substitui as antigas abas pelo menu lateral)
   const [ view, setView ] = useState<HomeView>('upcoming');
-  const CHANGELOG_VERSION = '7.5';
+  const CHANGELOG_VERSION = '7.6';
 
   useEffect(() => {
     const seen = localStorage.getItem('changelog_seen');
@@ -51,6 +52,9 @@ export default function Home() {
       {/* Main Content — menu lateral (desktop) + feed selecionado.
           pb-24 no mobile evita que o conteúdo fique atrás do BottomNav fixo. */}
       <main className="max-w-5xl mx-auto p-4 pb-24 md:pb-4">
+        {/* Aviso: pelada que você confirmou está rolando -> informar estatística */}
+        <LivePeladaStatsBanner />
+
         <div className="flex flex-col gap-4 md:flex-row md:gap-6">
           {/* Menu lateral: só no desktop; no mobile a navegação é o BottomNav */}
           <aside className="hidden md:block md:w-56 md:shrink-0">

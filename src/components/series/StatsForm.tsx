@@ -18,8 +18,8 @@ import { upsertMyStats, deleteMyStats } from '@/services/supabase/playerStats';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  court: Court;                        // a edição
-  seriesId: string;
+  court: Court;                        // a edição / o jogo
+  seriesId: string | null;             // null em pelada avulsa (sem série)
   atual: PlayerStatComJogador | null;  // minha estatística atual (se já informei)
   onDone: () => void;                  // recarrega a lista
 }

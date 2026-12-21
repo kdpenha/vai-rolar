@@ -9,7 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
  * destaque. O MVP da semana é o 1º do ranking.
  *
  * Fórmula de destaque (alinhada com o autor):
- *   score = pontos + 2*assistências + bolas de 3 + rebotes
+ *   score = pontos + 1.3*assistências + bolas de 3 + rebotes
  *   (desempate por pontos)
  *
  * JANELA LIMITADA: considera só as ÚLTIMAS 3 SEMANAS (semana atual + 2

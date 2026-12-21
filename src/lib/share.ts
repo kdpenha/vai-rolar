@@ -8,11 +8,16 @@
  * feature está em helpful/funcionalidades.md.
  */
 
+import { siteConfig } from '@/components/config/site';
+
 // Monta a URL absoluta (deep link) da página pública de um jogo: /jogo/:id.
-// Usa window.location.origin para funcionar em qualquer ambiente (dev/prod)
-// sem depender de domínio fixo.
+// Usa o domínio canônico de siteConfig.url (e NÃO window.location.origin) para
+// que o link compartilhado (WhatsApp etc.) aponte sempre para o domínio oficial,
+// mesmo quando o app é aberto por um domínio antigo/alternativo ainda no ar.
 export function courtShareUrl(courtId: string): string {
-  return `${window.location.origin}/jogo/${courtId}`;
+  // Remove a barra final de siteConfig.url para não gerar "//jogo/:id".
+  const base = siteConfig.url.replace(/\/+$/, '');
+  return `${base}/jogo/${courtId}`;
 }
 
 // Mensagem de convite curta (pt-BR) usada como texto do compartilhamento e no

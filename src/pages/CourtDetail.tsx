@@ -5,6 +5,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
 import CourtCard from '@/components/CourtCard';
 import CourtChat from '@/components/court/CourtChat';
+import CourtStats from '@/components/court/CourtStats';
+import { getEffectiveStatus } from '@/components/StatusBadge';
 import ShareButton from '@/components/ShareButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -161,6 +163,14 @@ export default function CourtDetail() {
                 size="default"
               />
             </div>
+
+            {/* Estatísticas do jogo: cada participante informa os próprios
+                números. Só aparece quando a pelada já está rolando ou encerrada
+                (não faz sentido lançar números de um jogo futuro). Serve tanto
+                para pelada avulsa quanto para edição de série recorrente. */}
+            {getEffectiveStatus(court) !== 'scheduled' && (
+              <CourtStats court={court} attendances={attendances} />
+            )}
 
             {/* Chat do jogo: comentários para combinar detalhes. A cada novo
                 comentário, quem está marcado para jogar recebe e-mail. */}
