@@ -19,7 +19,7 @@
     <meta property="og:url" content="https://vairolar.date/" />
     <!-- URL absoluta: alguns crawlers (incl. WhatsApp/Facebook) exigem og:image
          absoluto para montar o preview. -->
-    <meta property="og:image" content="https://vairolar.date/logo-img/bola-de-basquete.png" />
+    <meta property="og:image" content="https://vairolar.date/logo-img/icon-512.png" />
 
     <!-- Twitter Card: preview rico também no X/Twitter e em outros apps que leem
          estas tags. A Cloudflare Pages Function (functions/jogo/[id].js) sobrescreve
@@ -27,11 +27,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Vai Rolar?" />
     <meta name="twitter:description" content="Crie, descubra e participe de jogos de basquete de rua perto de você. Combine horários, convide amigos e veja quem vai jogar." />
-    <meta name="twitter:image" content="https://vairolar.date/logo-img/bola-de-basquete.png" />
+    <meta name="twitter:image" content="https://vairolar.date/logo-img/icon-512.png" />
 
-    <!-- Favicon: SVG vetorial (nítido em qualquer tamanho) + PNG 32px como fallback. -->
+    <!-- Favicon: SVG vetorial (nítido em qualquer tamanho) + PNG 32px como fallback,
+         e o .ico clássico na raiz — é o que o Google e navegadores antigos pedem em
+         /favicon.ico por convenção, mesmo sem <link>. Todos são a logo verde atual. -->
     <link rel="icon" type="image/svg+xml" href="/logo-img/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo-img/favicon-32.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 
     <!-- PWA: cor da barra de status/tema (combina com o fundo escuro padrão do app). -->
     <meta name="theme-color" content="#101219" />

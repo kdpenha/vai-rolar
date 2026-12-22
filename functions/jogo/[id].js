@@ -106,7 +106,7 @@ export async function onRequestGet(context) {
     `Pelada de basquete${local} · nível ${court.nivel} · ${descreverQuando(court)}. ` +
     `Confirma presença no Vai Rolar?`;
   const origin = new URL(request.url).origin;
-  const imagem = court.photo_url || `${origin}/logo-img/bola-de-basquete.png`;
+  const imagem = court.photo_url || `${origin}/logo-img/icon-512.png`;
   const pageUrl = `${origin}/jogo/${id}`;
 
   // Reescreve as meta tags existentes e injeta og:url no <head>.
