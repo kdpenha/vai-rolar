@@ -14,6 +14,7 @@ import Changelog from '@/components/Changelog';
 import SideNav, { HomeView } from '@/components/SideNav';
 import BottomNav from '@/components/BottomNav';
 import LivePeladaStatsBanner from '@/components/stats/LivePeladaStatsBanner';
+import { CHANGELOG_VERSION, CHANGELOG_SEEN_KEY } from '@/lib/changelog';
 
 export default function Home() {
   const {
@@ -25,10 +26,9 @@ export default function Home() {
   const [ showChangelog, setShowChangelog ] = useState(false)
   // Feed atualmente exibido (substitui as antigas abas pelo menu lateral)
   const [ view, setView ] = useState<HomeView>('upcoming');
-  const CHANGELOG_VERSION = '7.6';
 
   useEffect(() => {
-    const seen = localStorage.getItem('changelog_seen');
+    const seen = localStorage.getItem(CHANGELOG_SEEN_KEY);
 
     if (seen !== CHANGELOG_VERSION) {
       setShowChangelog(true);
@@ -42,7 +42,7 @@ export default function Home() {
   }, [isAuthenticated, view]);
 
   const closeModal = () => {
-    localStorage.setItem('changelog_seen', CHANGELOG_VERSION);
+    localStorage.setItem(CHANGELOG_SEEN_KEY, CHANGELOG_VERSION);
     setShowChangelog(false);
   };
 

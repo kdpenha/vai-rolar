@@ -30,6 +30,32 @@ export function getEffectiveStatus(court: Court): EffectiveStatus {
   return 'scheduled';
 }
 
+// Janela padrão de uma pelada de basquete: 5h após o início. Combinada com o
+// autor — é quando consideramos o jogo "encerrado" mesmo que ninguém tenha
+// clicado em "Terminar" (ex.: edições de recorrente que passam sozinhas).
+const DURACAO_PELADA_MS = 5 * 60 * 60 * 1000;
+
+/**
+ * Uma pelada está "encerrada" quando:
+ *  - foi terminada de verdade (status 'finished'); OU
+ *  - já começou e passaram >= 5h do início.
+ * Jogo ainda no futuro ('scheduled') nunca está encerrado.
+ *
+ * Usada para travar a edição dos números (só dá para lançar/editar enquanto
+ * rola) e liberar a geração do resumo (só depois que encerra).
+ *
+ * A comparação de tempo espelha a de getEffectiveStatus (string ISO de
+ * data_hora x now em UTC) para ficar consistente com a regra de status do app.
+ * started_at, quando preenchido, é o início real (jogo marcado como "live").
+ */
+export function peladaEncerrada(court: Court): boolean {
+  if (court.status === 'finished') return true;
+  if (getEffectiveStatus(court) === 'scheduled') return false;
+  const inicio = court.started_at || court.data_hora;
+  const corte = new Date(Date.now() - DURACAO_PELADA_MS).toISOString();
+  return inicio <= corte;
+}
+
 // Configuração visual (rótulo, classes da pill e se o ponto pulsa) por status.
 const statusConfig: Record<EffectiveStatus, { label: string; styles: string; pulse: boolean }> = {
   live: {

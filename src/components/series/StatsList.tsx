@@ -20,6 +20,8 @@ import {
   StatReportInfo,
 } from '@/services/supabase/statReports';
 import StatsForm from './StatsForm';
+import ShareActivityButton from '@/components/activityart/ShareActivityButton';
+import { peladaEncerrada } from '@/components/StatusBadge';
 
 /*
  * Aba "Estatísticas" da página do recorrente.
@@ -154,39 +156,52 @@ export default function StatsList({ series }: Props) {
           const minhaAtual = minhaStat(edition.id);
           const jaInformei = !!minhaAtual;
           const minhaAnulada = !!minhaAtual?.anulada;
+          // Encerrada (terminada ou 5h após o início): trava a edição dos números
+          // e libera o resumo desta edição.
+          const encerradaEd = peladaEncerrada(edition);
           return (
             <li key={edition.id}>
               <Card>
                 <CardContent className="space-y-3 py-3">
-                  {/* Cabeçalho da edição: data + ação "meus números" */}
-                  <div className="flex items-center justify-between gap-2">
+                  {/* Cabeçalho da edição: data + ações (gerar resumo / meus números).
+                      No mobile empilha (data em cima, botões abaixo com quebra) para
+                      os botões longos não estourarem a linha; em telas >= sm fica lado a lado. */}
+                  <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <span className="text-sm font-semibold">
                       {format(new Date(edition.data_hora.replace(' ', 'T')), "d 'de' MMM, yyyy", {
                         locale: ptBR,
                       })}
                     </span>
-                    {/* Minha estatística anulada: não posso mais informar esta edição. */}
-                    {participei && minhaAnulada ? (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] font-semibold text-destructive">
-                        <ShieldAlert className="h-3.5 w-3.5" />
-                        Sua estatística foi anulada
-                      </span>
-                    ) : (
-                      // Só quem participou (e está logado) informa os próprios números
-                      participei && (
-                        <Button variant="outline" size="sm" onClick={() => setFormCourt(edition)}>
-                          {jaInformei ? (
-                            <>
-                              <Pencil className="mr-1 h-4 w-4" /> Editar meus números
-                            </>
-                          ) : (
-                            <>
-                              <Plus className="mr-1 h-4 w-4" /> Informar meus números
-                            </>
-                          )}
-                        </Button>
-                      )
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {encerradaEd ? (
+                        /* Encerrada: libera o resumo desta edição (cada edição é um
+                           court_id). Aberto a qualquer um; o resumo leva "meus
+                           números"/MVP de quem está logado. */
+                        <ShareActivityButton courtId={edition.id} variant="ghost" size="sm" />
+                      ) : (
+                        /* Ainda rolando: só quem participou (e está logado) lança/edita
+                           os próprios números. Anulada por denúncias não pode mais. */
+                        participei &&
+                        (minhaAnulada ? (
+                          <span className="inline-flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] font-semibold text-destructive">
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                            Sua estatística foi anulada
+                          </span>
+                        ) : (
+                          <Button variant="outline" size="sm" onClick={() => setFormCourt(edition)}>
+                            {jaInformei ? (
+                              <>
+                                <Pencil className="mr-1 h-4 w-4" /> Editar meus números
+                              </>
+                            ) : (
+                              <>
+                                <Plus className="mr-1 h-4 w-4" /> Informar meus números
+                              </>
+                            )}
+                          </Button>
+                        ))
+                      )}
+                    </div>
                   </div>
 
                   {/* Desempenho informado (ordenado por pontos desc; anuladas por último) */}

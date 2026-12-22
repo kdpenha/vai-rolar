@@ -61,6 +61,53 @@ export async function nativeShare(data: {
   }
 }
 
+// true quando o navegador consegue compartilhar ESTES arquivos pela Web Share
+// API Nível 2 (navigator.share({ files })). É mais exigente que a Web Share
+// simples: muitos desktops têm navigator.share mas não aceitam arquivos. Usado
+// pela arte de compartilhamento (foto gerada) para decidir entre a folha nativa
+// (que lista Instagram/Stories etc.) e o fallback de baixar.
+export function canShareFiles(files: File[]): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.canShare === 'function' &&
+    typeof navigator.share === 'function' &&
+    navigator.canShare({ files })
+  );
+}
+
+// Compartilha arquivos (ex.: a imagem da arte) pela folha nativa do sistema.
+// Retorna, como nativeShare: 'shared' (concluiu), 'cancelled' (fechou a folha —
+// AbortError, não é erro) ou 'unsupported' (API indisponível → usar fallback).
+export async function shareFiles(data: {
+  files: File[];
+  title?: string;
+  text?: string;
+}): Promise<'shared' | 'cancelled' | 'unsupported'> {
+  if (!canShareFiles(data.files)) return 'unsupported';
+  try {
+    await navigator.share(data);
+    return 'shared';
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') return 'cancelled';
+    return 'unsupported';
+  }
+}
+
+// Dispara o download de um Blob com o nome informado (fallback universal quando
+// não há Web Share de arquivos — desktop, navegadores antigos). Cria um link
+// temporário a partir de um object URL e o revoga em seguida.
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  // Revoga após o clique ser processado.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // Copia um texto para a área de transferência. Tenta a Clipboard API moderna e,
 // se indisponível (contexto não seguro / navegador antigo), cai para o truque
 // clássico do <textarea> + execCommand. Retorna true se copiou.

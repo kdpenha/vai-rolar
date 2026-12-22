@@ -7,12 +7,16 @@
  * que avisa em background, estas ficam guardadas e aparecem na lista do sino.
  */
 
-// Os 4 eventos cobertos (iguais aos do push). Usado para escolher ícone/estilo.
+// Os 4 eventos do banco (iguais aos do push) + 1 tipo SÓ DO CLIENTE:
+// 'novidades' NÃO vem da tabela notifications — é um aviso sintético do sino
+// sobre atualizações do app, controlado por localStorage (ver NotificationBell
+// e src/lib/changelog.ts). Usado para escolher ícone/estilo.
 export type NotificationTipo =
   | 'friend_request' // pedido de amizade recebido
   | 'mural_comment'  // recado novo no seu mural
   | 'pelada_inicio'  // pelada que você confirmou está perto de começar
-  | 'pelada_fim';    // pelada que você jogou terminou (informar estatísticas)
+  | 'pelada_fim'     // pelada que você jogou terminou (informar estatísticas)
+  | 'novidades';     // (cliente) houve atualizações no app — abre o changelog
 
 // Uma notificação já no formato que a UI consome (camelCase, como o resto do app).
 export interface AppNotification {

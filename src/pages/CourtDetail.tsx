@@ -6,8 +6,9 @@ import Header from '@/components/Header';
 import CourtCard from '@/components/CourtCard';
 import CourtChat from '@/components/court/CourtChat';
 import CourtStats from '@/components/court/CourtStats';
-import { getEffectiveStatus } from '@/components/StatusBadge';
+import { getEffectiveStatus, peladaEncerrada } from '@/components/StatusBadge';
 import ShareButton from '@/components/ShareButton';
+import ShareActivityButton from '@/components/activityart/ShareActivityButton';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Court } from '@/types/court';
@@ -169,8 +170,10 @@ export default function CourtDetail() {
               onUpdate={carregar}
             />
 
-            {/* CTA extra de compartilhar, bem visível na página do jogo */}
-            <div className="flex justify-center">
+            {/* CTA extra de compartilhar, bem visível na página do jogo. O resumo
+                para o story (ShareActivityButton) só aparece depois que a pelada
+                encerra (terminada ou 5h após o início) — ver peladaEncerrada. */}
+            <div className="flex flex-wrap justify-center gap-2">
               <ShareButton
                 url={courtShareUrl(court.id)}
                 title={court.nome_local}
@@ -178,6 +181,7 @@ export default function CourtDetail() {
                 variant="outline"
                 size="default"
               />
+              {peladaEncerrada(court) && <ShareActivityButton courtId={court.id} />}
             </div>
 
             {/* Estatísticas do jogo: cada participante informa os próprios

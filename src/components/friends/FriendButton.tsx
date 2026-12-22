@@ -62,6 +62,10 @@ export default function FriendButton({
   if (!currentUserId || currentUserId === targetUserId) return null;
 
   // Executa uma ação assíncrona travando o botão e avisando o pai ao final.
+  // Em caso de erro, além do título genérico (`falha`), mostramos a MENSAGEM
+  // real do Supabase na descrição do toast e logamos no console — assim um erro
+  // de backend (RLS, gatilho, constraint) deixa de ser invisível e dá para
+  // diagnosticar por que o convite não foi enviado/aceito.
   async function run(
     fn: () => Promise<{ error: unknown }>,
     sucesso: string,
@@ -72,7 +76,17 @@ export default function FriendButton({
     setBusy(false);
 
     if (error) {
-      toast({ title: falha, variant: 'destructive' });
+      // error vem do supabase-js como { message, details, hint, code }.
+      const msg =
+        error && typeof error === 'object' && 'message' in error
+          ? String((error as { message?: unknown }).message ?? '')
+          : '';
+      console.error('[FriendButton] ação de amizade falhou:', error);
+      toast({
+        title: falha,
+        description: msg || undefined,
+        variant: 'destructive',
+      });
       return;
     }
     toast({ title: sucesso });

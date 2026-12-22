@@ -13,6 +13,7 @@ import NewPassword from "./pages/NewPassword";
 import ForgotPassword from "./pages/ForgotPassword";
 import SeriesDetail from "./pages/SeriesDetail";
 import CourtDetail from "./pages/CourtDetail";
+import ActivityArt from "./pages/ActivityArt";
 import Profile from "./pages/Profile";
 import Amigos from "./pages/Amigos";
 import AdminBadges from "./pages/AdminBadges";
@@ -49,6 +50,8 @@ const AppRoutes = () => (
     <Route path="/recorrente/:seriesId" element={<SeriesDetail />} />
     {/* Página pública de um jogo (deep link de compartilhamento, por court id) */}
     <Route path="/jogo/:courtId" element={<CourtDetail />} />
+    {/* Estúdio de arte para compartilhar a pelada (ver helpful/compartilhar-atividade-proposta.md) */}
+    <Route path="/jogo/:courtId/arte" element={<ActivityArt />} />
     {/* Perfil do próprio usuário (exige login; o componente redireciona) */}
     <Route path="/perfil" element={<Profile />} />
     {/* Perfil público de um jogador qualquer (por user_id) */}

@@ -17,6 +17,7 @@ import {
   StatReportInfo,
 } from '@/services/supabase/statReports';
 import StatsForm from '@/components/series/StatsForm';
+import { peladaEncerrada } from '@/components/StatusBadge';
 
 /*
  * CourtStats — seção de estatísticas de UMA pelada (avulsa ou recorrente),
@@ -63,6 +64,9 @@ export default function CourtStats({ court, attendances }: Props) {
 
   // Só quem confirmou presença pode informar/denunciar (espelha a RLS).
   const participei = !!user && attendances.some((a) => a.user_id === user.id);
+  // Depois que a pelada encerra (terminada ou 5h após o início), os números
+  // ficam travados: ninguém lança/edita mais (regra combinada com o autor).
+  const encerrada = peladaEncerrada(court);
 
   const carregar = async () => {
     setLoading(true);
@@ -114,8 +118,9 @@ export default function CourtStats({ court, attendances }: Props) {
         Cada jogador informa os próprios números desta pelada (pontos, assistências, rebotes e bolas de 3).
       </p>
 
-      {/* Ação: informar/editar meus números — só quem confirmou presença. */}
-      {participei &&
+      {/* Ação: informar/editar meus números — só quem confirmou presença e
+          ENQUANTO a pelada ainda rola. Depois de encerrada trava (ver `encerrada`). */}
+      {participei && !encerrada &&
         (minhaAnulada ? (
           <span className="inline-flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] font-semibold text-destructive">
             <ShieldAlert className="h-3.5 w-3.5" />
@@ -134,6 +139,13 @@ export default function CourtStats({ court, attendances }: Props) {
             )}
           </Button>
         ))}
+
+      {/* Pelada encerrada: deixa claro que os números não mudam mais. */}
+      {participei && encerrada && (
+        <p className="text-xs text-muted-foreground">
+          Pelada encerrada — os números ficam travados.
+        </p>
+      )}
 
       {/* Lista de estatísticas informadas. */}
       {loading ? (

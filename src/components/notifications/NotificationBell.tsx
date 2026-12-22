@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bell, UserPlus, MessageSquare, Clock, Flag, CheckCheck } from 'lucide-react';
+import { Bell, UserPlus, MessageSquare, Clock, Flag, CheckCheck, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -12,6 +12,13 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useNotifications } from '@/hooks/use-notifications';
 import { AppNotification, NotificationTipo } from '@/types/notification';
+import Changelog from '@/components/Changelog';
+import {
+  CHANGELOG_VERSION,
+  CHANGELOG_DATE,
+  CHANGELOG_RESUMO,
+  CHANGELOG_SEEN_KEY,
+} from '@/lib/changelog';
 import { cn } from '@/lib/utils';
 
 /*
@@ -36,10 +43,30 @@ function iconeDoTipo(tipo: NotificationTipo) {
       return Clock;
     case 'pelada_fim':
       return Flag;
+    case 'novidades':
+      return Sparkles;
     default:
       return Bell;
   }
 }
+
+// Lê do localStorage se a versão ATUAL de novidades já foi vista pelo usuário.
+function novidadesJaVistas(): boolean {
+  return localStorage.getItem(CHANGELOG_SEEN_KEY) === CHANGELOG_VERSION;
+}
+
+// Aviso sintético de "novidades" exibido no topo do sino (não vem do banco).
+const NOVIDADES_ITEM: AppNotification = {
+  id: `novidades-${CHANGELOG_VERSION}`,
+  tipo: 'novidades',
+  titulo: 'Novidades no Vai Rolar?',
+  corpo: CHANGELOG_RESUMO,
+  url: null, // o clique abre o changelog, não navega
+  lida: false,
+  createdAt: CHANGELOG_DATE,
+  actorId: null,
+  courtId: null,
+};
 
 // Formata "há X" a partir do timestamp cru do banco (mesmo padrão do CourtChat:
 // troca o espaço por 'T' para o Date interpretar corretamente).
@@ -54,29 +81,68 @@ export default function NotificationBell() {
   const navigate = useNavigate();
   const { items, unread, loading, markRead, markAllRead } = useNotifications();
   const [open, setOpen] = useState(false);
+  // Modal de novidades (changelog) aberto a partir do sino.
+  const [showChangelog, setShowChangelog] = useState(false);
+  // "Novidades" ainda não vistas? (controla o aviso sintético + conta no badge).
+  // Relê do localStorage ao abrir o sino para ficar em sincronia com o modal que
+  // abre sozinho na Home (ambos usam a mesma chave).
+  const [novidadesVistas, setNovidadesVistas] = useState(novidadesJaVistas);
 
-  // Clique num item: marca como lido (se preciso) e navega para o evento.
+  // Mostra o aviso de novidades enquanto esta versão não foi vista.
+  const mostrarNovidades = !novidadesVistas;
+  // Badge: não lidas do banco + (1 se houver aviso de novidades pendente).
+  const badge = unread + (mostrarNovidades ? 1 : 0);
+  // Lista exibida: aviso de novidades (quando pendente) no topo + as do banco.
+  const lista = mostrarNovidades ? [NOVIDADES_ITEM, ...items] : items;
+
+  // Marca as novidades como vistas (localStorage + estado), zerando o aviso.
+  const marcarNovidadesVistas = () => {
+    localStorage.setItem(CHANGELOG_SEEN_KEY, CHANGELOG_VERSION);
+    setNovidadesVistas(true);
+  };
+
+  // Ao abrir o sino, relê o "visto" (o modal da Home pode tê-lo marcado).
+  const aoAbrir = (aberto: boolean) => {
+    if (aberto) setNovidadesVistas(novidadesJaVistas());
+    setOpen(aberto);
+  };
+
+  // Clique num item: marca como lido (se preciso) e navega para o evento. O item
+  // de novidades é especial — abre o changelog em vez de navegar.
   const aoClicar = async (n: AppNotification) => {
+    if (n.tipo === 'novidades') {
+      marcarNovidadesVistas();
+      setOpen(false);
+      setShowChangelog(true);
+      return;
+    }
     if (!n.lida) await markRead(n.id);
     setOpen(false);
     if (n.url) navigate(n.url);
   };
 
+  // "Marcar todas como lidas" também encerra o aviso de novidades.
+  const marcarTodasLidas = () => {
+    marcarNovidadesVistas();
+    markAllRead();
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <>
+    <Popover open={open} onOpenChange={aoAbrir}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
           className="relative"
           aria-label={
-            unread > 0 ? `Notificações (${unread} não lida(s))` : 'Notificações'
+            badge > 0 ? `Notificações (${badge} não lida(s))` : 'Notificações'
           }
         >
           <Bell className="h-5 w-5" />
-          {unread > 0 && (
+          {badge > 0 && (
             <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground ring-2 ring-background">
-              {unread > 9 ? '9+' : unread}
+              {badge > 9 ? '9+' : badge}
             </span>
           )}
         </Button>
@@ -86,10 +152,10 @@ export default function NotificationBell() {
         {/* Cabeçalho do painel: título + "marcar todas como lidas". */}
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <span className="text-sm font-semibold">Notificações</span>
-          {unread > 0 && (
+          {badge > 0 && (
             <button
               type="button"
-              onClick={() => markAllRead()}
+              onClick={marcarTodasLidas}
               className="flex items-center gap-1 text-xs text-primary hover:underline"
             >
               <CheckCheck className="h-3.5 w-3.5" />
@@ -99,19 +165,19 @@ export default function NotificationBell() {
         </div>
 
         <ScrollArea className="max-h-96">
-          {/* Estados: carregando, vazio, ou a lista. */}
-          {loading && items.length === 0 ? (
+          {/* Estados: carregando, vazio, ou a lista (novidades + banco). */}
+          {loading && lista.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-muted-foreground">
               Carregando…
             </p>
-          ) : items.length === 0 ? (
+          ) : lista.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-muted-foreground">
               <Bell className="h-8 w-8 opacity-40" />
               <p className="text-sm">Nenhuma notificação por enquanto.</p>
             </div>
           ) : (
             <ul className="divide-y divide-border">
-              {items.map((n) => {
+              {lista.map((n) => {
                 const Icone = iconeDoTipo(n.tipo);
                 return (
                   <li key={n.id}>
@@ -154,5 +220,10 @@ export default function NotificationBell() {
         </ScrollArea>
       </PopoverContent>
     </Popover>
+
+    {/* Modal de novidades, aberto ao clicar no aviso "Novidades" do sino.
+        Reaproveita o mesmo Changelog que abre sozinho na Home. */}
+    {showChangelog && <Changelog closeModal={() => setShowChangelog(false)} />}
+    </>
   );
 }
