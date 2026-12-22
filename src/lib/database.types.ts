@@ -475,6 +475,47 @@ export interface Database {
         }
         Relationships: []
       }
+      // Notificações in-app (sino no Header). Gravadas por gatilhos no banco nos
+      // 4 eventos de produto; o app só lê/marca como lida as próprias (RLS).
+      notifications: {
+        Row: {
+          id: string
+          user_id: string
+          tipo: string
+          titulo: string
+          corpo: string | null
+          url: string | null
+          actor_id: string | null
+          court_id: string | null
+          lida: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          tipo: string
+          titulo: string
+          corpo?: string | null
+          url?: string | null
+          actor_id?: string | null
+          court_id?: string | null
+          lida?: boolean
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          tipo?: string
+          titulo?: string
+          corpo?: string | null
+          url?: string | null
+          actor_id?: string | null
+          court_id?: string | null
+          lida?: boolean
+          created_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       // Feed "Próximos Jogos": agendados futuros, colapsando cada série à sua

@@ -6,6 +6,7 @@ import { useIncomingRequests } from "@/hooks/use-incoming-requests";
 import { useSystemAdmin } from "@/hooks/use-system-admin";
 import ThemeToggle from "./ThemeToggle";
 import InstallButton from "./InstallButton";
+import NotificationBell from "./notifications/NotificationBell";
 
 interface HeaderProps {
   signOut: () => Promise<void>;
@@ -45,6 +46,10 @@ export default function Header({ signOut }: HeaderProps) {
                         <>
                             {/* Contato saiu do menu/header — agora fica só no footer
                                 (link "Fale com o dev" → /contato). */}
+                            {/* Sino de notificações in-app: lista os avisos (amizade,
+                                mural, pelada começando/encerrada) com badge de não
+                                lidas. Ver src/components/notifications/NotificationBell. */}
+                            <NotificationBell />
                             {/* Amigos: buscar jogadores e gerenciar convites/amizades.
                                 O badge aparece quando há convite(s) aguardando resposta. */}
                             <Link
