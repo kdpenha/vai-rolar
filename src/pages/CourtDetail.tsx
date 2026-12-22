@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Court } from '@/types/court';
 import { Attendance } from '@/types/attendance';
 import { getCourtById } from '@/services/supabase/getCourtById';
+import { getMyAdminSeriesIds } from '@/services/supabase/seriesAdmins';
 import { useRealtimeCourts } from '@/hooks/use-realtime-courts';
 import { courtShareUrl, courtShareText } from '@/lib/share';
 
@@ -112,6 +113,20 @@ export default function CourtDetail() {
   const isAttending = !!user && attendances.some((a) => a.user_id === user.id);
   const isOwner = !!user && court?.criado_por === user.id;
 
+  // Séries em que o usuário é co-admin (gerente): libera editar/terminar este
+  // jogo pelo CourtCard quando ele é ocorrência de uma série que o usuário
+  // administra sem ser o dono — mesma regra do feed (ver funcionalidades.md).
+  const [adminSeriesIds, setAdminSeriesIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!user?.id) {
+      setAdminSeriesIds(new Set());
+      return;
+    }
+    getMyAdminSeriesIds(user.id).then((ids) => setAdminSeriesIds(new Set(ids)));
+  }, [user?.id]);
+  const isSeriesManager =
+    !isOwner && !!court?.series_id && adminSeriesIds.has(court.series_id);
+
   return (
     <div className="min-h-screen bg-background">
       <Header signOut={signOut} />
@@ -150,6 +165,7 @@ export default function CourtDetail() {
               attendances={attendances}
               isAttending={isAttending}
               isOwner={isOwner}
+              isSeriesManager={isSeriesManager}
               onUpdate={carregar}
             />
 

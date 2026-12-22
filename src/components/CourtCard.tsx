@@ -27,15 +27,21 @@ interface Props {
   attendances: Attendance[];
   isAttending: boolean;
   isOwner: boolean;
+  /*
+   * Co-administrador (gerente) da série recorrente a que este jogo pertence —
+   * mas NÃO o dono. Quando `true`, o usuário pode EDITAR a pelada e TERMINAR o
+   * jogo que está rolando, igual ao dono, mas NÃO pode EXCLUIR (excluir é só do
+   * dono). Opcional (padrão `false`) para quem renderiza um jogo avulso.
+   */
+  isSeriesManager?: boolean;
   onUpdate: () => void;
 }
 
-export default function CourtCard({ court, attendances, isAttending, isOwner, onUpdate }: Props) {
+export default function CourtCard({ court, attendances, isAttending, isOwner, isSeriesManager = false, onUpdate }: Props) {
   const [loading, setLoading] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [attendeesOpen, setAttendeesOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [ isLive, setIsLive ] = useState(court.status === 'live');
   const [ isFinished, setIsFinished ] = useState(false);
   const { user } = useAuth();
   const { requireAuth } = useRequireAuth();
@@ -124,6 +130,25 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
   // o card quando o jogo está "rolando agora".
   const rolando = getEffectiveStatus(court) === 'live';
 
+  /*
+   * Permissões de gestão exibidas no card:
+   * - EDITAR e TERMINAR: dono OU co-admin (gerente) da série recorrente. É isso
+   *   que dá ao admin de pelada o poder de "editar as peladas no feed" e
+   *   "terminar os jogos que estão rolando".
+   * - EXCLUIR: só o dono (excluir continua exclusivo do criador do jogo).
+   * O backend (RLS) é a fonte da verdade: as policies `courts_update_series_manager`
+   * (editar/terminar são UPDATE) já liberam o gerente; aqui a UI só espelha isso.
+   */
+  const canEdit = isOwner || isSeriesManager;
+  const canFinish = isOwner || isSeriesManager;
+  const canDelete = isOwner;
+
+  // Botão destrutivo depende do estado efetivo do jogo: rolando -> TERMINAR;
+  // agendado para o futuro -> EXCLUIR. Assim o gerente termina qualquer jogo do
+  // feed "Rolando Agora" (seja status 'live' ou agendado cujo horário já passou).
+  const showFinish = rolando && canFinish;
+  const showDelete = !rolando && canDelete;
+
   return (
     <>
       <Card
@@ -166,18 +191,23 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, on
                 )}
               </div>
             </div>
-            {isOwner && (
+            {(canEdit || showFinish || showDelete) && (
               <div className="flex shrink-0 gap-1">
-                <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)}>
-                  <Edit className="h-4 w-4" />
-                </Button>
-                <Button variant="ghost" size="icon" onClick={() => isLive ? setIsFinished(true) : setDeleteOpen(true)} disabled={loading}>
-                  { isLive ? (
+                {canEdit && (
+                  <Button variant="ghost" size="icon" onClick={() => setEditOpen(true)}>
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                )}
+                {showFinish && (
+                  <Button variant="ghost" size="icon" onClick={() => setIsFinished(true)} disabled={loading}>
                     <PowerOff className="h-4 w-4 text-destructive" />
-                  ) : (
+                  </Button>
+                )}
+                {showDelete && (
+                  <Button variant="ghost" size="icon" onClick={() => setDeleteOpen(true)} disabled={loading}>
                     <Trash2 className="h-4 w-4 text-destructive" />
-                  ) }
-                </Button>
+                  </Button>
+                )}
               </div>
             )}
           </div>
