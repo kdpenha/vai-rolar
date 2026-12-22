@@ -28,8 +28,8 @@ import {
  * (modera o próprio fio) — a RLS também garante isso; `courtOwnerId` só decide
  * quando mostrar o botão de lixeira.
  *
- * A cada comentário publicado, o banco dispara um e-mail para quem está marcado
- * para jogar (ver a Edge Function email-comentario) — não há nada a fazer aqui.
+ * O chat NÃO dispara mais e-mail (aviso removido na migration
+ * 20261221_remover_emails_eventos.sql) — publicar é só um insert.
  */
 
 interface Props {

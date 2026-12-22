@@ -172,8 +172,7 @@ export default function CourtDetail() {
               <CourtStats court={court} attendances={attendances} />
             )}
 
-            {/* Chat do jogo: comentários para combinar detalhes. A cada novo
-                comentário, quem está marcado para jogar recebe e-mail. */}
+            {/* Chat do jogo: comentários para combinar detalhes (sem e-mail). */}
             <CourtChat courtId={court.id} courtOwnerId={court.criado_por} />
           </div>
         )}

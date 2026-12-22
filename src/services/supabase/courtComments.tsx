@@ -9,9 +9,10 @@ import { CourtComment, CourtCommentComAutor } from '@/types/courtComment';
  * dono do jogo) é garantido pela RLS no backend (ver migration
  * 20261217_comentarios_jogo.sql); a UI apenas espelha a regra.
  *
- * A cada comentário inserido, um gatilho no banco dispara um e-mail para quem
- * está marcado para jogar (ver a Edge Function email-comentario) — o cliente
- * não precisa fazer nada além do insert.
+ * NOTA: o chat NÃO dispara mais e-mail. O aviso por e-mail a cada comentário foi
+ * removido (ver migration 20261221_remover_emails_eventos.sql) — o app só manda
+ * e-mail para confirmação de conta e recuperação de senha. O insert do
+ * comentário é tudo o que acontece aqui.
  */
 
 /*
@@ -51,8 +52,7 @@ export async function getCourtComments(courtId: string): Promise<CourtCommentCom
 
 /*
  * Posta um comentário no jogo `courtId`. O author_id é sempre o usuário logado
- * (a RLS exige author_id = auth.uid()). O e-mail aos participantes é disparado
- * pelo gatilho no banco, não aqui.
+ * (a RLS exige author_id = auth.uid()).
  */
 export async function addCourtComment(params: {
   courtId: string;
