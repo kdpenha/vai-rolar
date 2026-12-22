@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useNavigate } from 'react-router-dom';
+import Logo from '@/components/Logo';
 
 export default function NewPassword() {
     const [loading, setLoading] = useState(false);
@@ -48,9 +49,8 @@ export default function NewPassword() {
             <Card className="w-full max-w-md border-primary/20">
                 <CardHeader className="text-center">
                     <div className="flex justify-center mb-4">
-                        <div className="rounded-full w-40 border border-primary/40">
-                        <img className='w-60' src="/logo-img/logotipo.png" alt="Logo de Jogador de Basquete" />
-                        </div>
+                        {/* Logo vetorial da marca (ver src/components/Logo.tsx). */}
+                        <Logo size="lg" />
                     </div>
 
                     <CardDescription>Não se desespere! Recupere sua conta!</CardDescription>

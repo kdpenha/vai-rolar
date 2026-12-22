@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/hooks/use-toast';
+import Logo from '@/components/Logo';
 
 export default function Auth() {
   const [email, setEmail] = useState('');
@@ -70,9 +71,8 @@ export default function Auth() {
       <Card className="w-full max-w-md border-primary/20">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
-            <div className="rounded-full w-40 border border-primary/40">
-              <img className='w-60' src="/logo-img/logotipo.png" alt="Logo de Jogador de Basquete" />
-            </div>
+            {/* Logo vetorial da marca (ver src/components/Logo.tsx). */}
+            <Logo size="lg" />
           </div>
           <CardDescription>Descubra basquetes rolando perto de você</CardDescription>
         </CardHeader>

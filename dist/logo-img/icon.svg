@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Vai Rolar? — bola de basquete">
+  <!-- Fundo full-bleed (slate escuro = tema do app) para funcionar como ícone maskable;
+       a bola fica na zona de segurança central (recortes em círculo/squircle não a cortam). -->
+  <rect width="512" height="512" fill="#101219"/>
+  <!-- Bola de basquete em traço, na cor de marca (esmeralda). -->
+  <g fill="none" stroke="#2ecc92" stroke-width="22" stroke-linecap="round">
+    <circle cx="256" cy="256" r="170"/>
+    <line x1="256" y1="86" x2="256" y2="426"/>
+    <line x1="86" y1="256" x2="426" y2="256"/>
+    <path d="M141 141 C 220 220, 220 292, 141 371"/>
+    <path d="M371 141 C 292 220, 292 292, 371 371"/>
+  </g>
+</svg>

@@ -28,7 +28,7 @@ export default defineConfig(({ mode }) => ({
       injectRegister: "auto",
       includeAssets: [
         "logo-img/favicon.ico",
-        "logo-img/logotipo.png",
+        "logo-img/icon.svg",
       ],
       manifest: {
         name: "Vai Rolar? – Basquete de rua",
@@ -43,30 +43,25 @@ export default defineConfig(({ mode }) => ({
         orientation: "portrait",
         background_color: "#101219",
         theme_color: "#101219",
+        // Ícones da marca (bola esmeralda em tile escuro), gerados a partir de
+        // public/logo-img/icon.svg. O 512 é full-bleed com a bola na zona de
+        // segurança, então serve também como "maskable" (Android recorta em
+        // círculo/squircle sem cortar a bola).
         icons: [
           {
-            src: "logo-img/jogador-de-basquete-128.png",
-            sizes: "128x128",
+            src: "logo-img/icon-192.png",
+            sizes: "192x192",
             type: "image/png",
             purpose: "any",
           },
           {
-            src: "logo-img/jogador-de-basquete-256.png",
-            sizes: "256x256",
-            type: "image/png",
-            purpose: "any",
-          },
-          {
-            src: "logo-img/jogador-de-basquete-512.png",
+            src: "logo-img/icon-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
           },
-          // Entrada "maskable": o Android usa quando quer recortar o ícone numa forma
-          // (círculo, squircle). O ideal futuro é um ícone com zona de segurança própria;
-          // por ora reusamos o 512 para não deixar a instalação sem opção maskable.
           {
-            src: "logo-img/jogador-de-basquete-512.png",
+            src: "logo-img/icon-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",

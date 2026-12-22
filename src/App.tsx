@@ -17,6 +17,7 @@ import ActivityArt from "./pages/ActivityArt";
 import Profile from "./pages/Profile";
 import Amigos from "./pages/Amigos";
 import AdminBadges from "./pages/AdminBadges";
+import AccountSettings from "./pages/AccountSettings";
 import FooterSection from "./components/Footer";
 
 const queryClient = new QueryClient();
@@ -58,6 +59,9 @@ const AppRoutes = () => (
     <Route path="/jogador/:userId" element={<Profile />} />
     {/* Amigos: buscar usuários, enviar/aceitar convites (exige login) */}
     <Route path="/amigos" element={<Amigos />} />
+    {/* Configurações da conta: alterar e-mail e senha (exige login; o
+        componente redireciona para /auth se não houver sessão) */}
+    <Route path="/conta" element={<AccountSettings />} />
     {/* Painel de admin do sistema: gerenciar badges (o componente protege e
         redireciona quem não for admin do sistema) */}
     <Route path="/admin/badges" element={<AdminBadges />} />

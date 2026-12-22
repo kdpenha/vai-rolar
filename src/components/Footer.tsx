@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { siteConfig } from "./config/site";
 import { cn } from "@/lib/utils";
+import Logo from "@/components/Logo";
 
 import {
   Footer,
@@ -26,7 +27,6 @@ interface FooterColumnProps {
 }
 
 interface FooterProps {
-  logo?: string;
   columns?: FooterColumnProps[];
   copyright?: string;
   policies?: FooterLink[];
@@ -34,14 +34,13 @@ interface FooterProps {
 }
 
 export default function FooterSection({
-  logo = '/logo-img/logotipo.png',
   columns = [
-    {
-      title: "Repositório",
-      links: [
-        { text: "GitHub", href: siteConfig.links.github },
-      ],
-    },
+    // {
+    //   title: "Repositório",
+    //   links: [
+    //     { text: "GitHub", href: siteConfig.links.github },
+    //   ],
+    // },
     {
       title: "Contato",
       links: [
@@ -63,9 +62,8 @@ export default function FooterSection({
           <FooterContent className="flex justify-between">
             <div>
                 <FooterColumn className="col-span-2 sm:col-span-3 md:col-span-1">
-                    <div className="w-40">
-                        <img src={logo}  alt="Logotipo - Vai Rolar" />
-                    </div>
+                    {/* Logo vetorial da marca (ver src/components/Logo.tsx). */}
+                    <Logo />
                 </FooterColumn>
             </div>
             <div className="w-96 grid grid-cols-2">

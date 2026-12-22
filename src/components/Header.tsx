@@ -1,12 +1,11 @@
 import { Link } from "react-router-dom"
 import { Button } from "./ui/button"
-import { User, LogOut, LogIn, Users, Shield } from 'lucide-react';
+import { LogIn, Users } from 'lucide-react';
 import { useAuth } from "@/contexts/AuthContext";
 import { useIncomingRequests } from "@/hooks/use-incoming-requests";
-import { useSystemAdmin } from "@/hooks/use-system-admin";
-import ThemeToggle from "./ThemeToggle";
-import InstallButton from "./InstallButton";
 import NotificationBell from "./notifications/NotificationBell";
+import SettingsMenu from "./SettingsMenu";
+import Logo from "./Logo";
 
 interface HeaderProps {
   signOut: () => Promise<void>;
@@ -16,36 +15,25 @@ export default function Header({ signOut }: HeaderProps) {
     const { user } = useAuth()
     // Nº de convites de amizade aguardando resposta -> badge no ícone de Amigos.
     const pedidosAmizade = useIncomingRequests()
-    // Admin do sistema -> mostra o atalho para o painel de badges (/admin/badges).
-    const { isAdmin } = useSystemAdmin()
 
-    // Header neutro/clean: fundo da app com leve blur e borda inferior,
-    // em vez de uma barra colorida inteira. A cor de marca aparece só no "?".
+    // Header enxuto: à mostra ficam só Notificações e Amigos (quando logado).
+    // O resto (Perfil, Tema, Instalar app, Admin, Sair) vive no menu de
+    // Configurações (engrenagem) — ver src/components/SettingsMenu.tsx.
+    // Fundo da app com leve blur e borda inferior; a cor de marca aparece só no "?".
     return(
         <header className="h-16 bg-background/80 backdrop-blur-md border-b border-border text-foreground sticky top-0 z-50 flex items-center px-6">
             <div className="flex w-full items-center justify-between">
                 <div>
-                    <Link to={'/'} className="flex items-center gap-2">
-                    {/* <img
-                    src="/logo-img/logotipo.png"
-                    alt="Logo de Jogador de Basquete"
-                    className="h-10 w-10"
-                    /> */}
-                    <h1 className="text-2xl font-bold">Vai Rolar<span className="text-primary">?</span></h1>
+                    <Link to={'/'} aria-label="Vai Rolar? — início">
+                    {/* Logo vetorial da marca (bola + wordmark). Substitui a antiga
+                        foto do mascote (logotipo.png). Ver src/components/Logo.tsx. */}
+                    <Logo />
                     </Link>
                 </div>
 
                 <div className="flex items-center gap-1">
-                    {/* Botão de instalar o PWA: aparece só quando o navegador permite
-                        instalar (Android/Chrome) ou no iOS (com instruções). Some quando
-                        o app já está instalado. */}
-                    <InstallButton />
-                    <ThemeToggle />
-
                     {user ? (
                         <>
-                            {/* Contato saiu do menu/header — agora fica só no footer
-                                (link "Fale com o dev" → /contato). */}
                             {/* Sino de notificações in-app: lista os avisos (amizade,
                                 mural, pelada começando/encerrada) com badge de não
                                 lidas. Ver src/components/notifications/NotificationBell. */}
@@ -70,33 +58,21 @@ export default function Header({ signOut }: HeaderProps) {
                                     </span>
                                 )}
                             </Link>
-                            {/* Atalho para o painel de admin do sistema (gerenciar
-                                badges). Aparece só para admins do sistema. */}
-                            {isAdmin && (
-                                <Link to="/admin/badges" aria-label="Painel de badges (admin)">
-                                    <Button variant="ghost" size="icon">
-                                        <Shield className="h-5 w-5" />
-                                    </Button>
-                                </Link>
-                            )}
-                            {/* Perfil agora é uma página própria (/perfil) com estatísticas,
-                                em vez de abrir o modal direto. A edição fica num botão lá. */}
-                            <Link to="/perfil">
-                                <Button variant="ghost" size="icon">
-                                    <User className="h-5 w-5" />
-                                </Button>
-                            </Link>
-                            <Button variant="ghost" size="icon" onClick={signOut}>
-                                <LogOut className="h-5 w-5" />
-                            </Button>
+                            {/* Menu de Configurações: Perfil, Tema, Instalar app, Admin
+                                (se for admin) e Sair. */}
+                            <SettingsMenu signOut={signOut} />
                         </>
                     ) : (
-                        <Link to="/auth">
-                            <Button variant="default" size="sm" className="gap-1.5">
-                                <LogIn className="h-4 w-4" />
-                                Entrar
-                            </Button>
-                        </Link>
+                        <>
+                            {/* Deslogado: Configurações (Tema / Instalar app) + Entrar. */}
+                            <SettingsMenu signOut={signOut} />
+                            <Link to="/auth">
+                                <Button variant="default" size="sm" className="gap-1.5">
+                                    <LogIn className="h-4 w-4" />
+                                    Entrar
+                                </Button>
+                            </Link>
+                        </>
                     )}
                 </div>
             </div>
