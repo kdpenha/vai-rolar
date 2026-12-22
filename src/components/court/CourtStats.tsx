@@ -192,7 +192,7 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
       </h2>
       <p className="text-sm text-muted-foreground">
         A pelada é dividida em <strong>partidas</strong>. Cada jogador informa seus números por partida
-        (pontos, assistências, rebotes e bolas de 3). A exibição é pela <strong>média por partida</strong> —
+        (pontos, assistências, rebotes, bolas de 3, roubos e tocos). A exibição é pela <strong>média por partida</strong> —
         o total fica como contexto.
       </p>
 
@@ -275,11 +275,13 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                             </span>
                           </div>
                         </Link>
-                        <div className="flex shrink-0 items-center gap-2.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <Num label="PTS" valor={a.media.pontos} />
                           <Num label="AST" valor={a.media.assistencias} />
                           <Num label="REB" valor={a.media.rebotes} />
                           <Num label="3PT" valor={a.media.bolasTres} />
+                          <Num label="ROU" valor={a.media.roubos} />
+                          <Num label="TOC" valor={a.media.tocos} />
                         </div>
                       </div>
                     </li>
@@ -384,11 +386,13 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                                   )}
                                 </div>
                               </Link>
-                              <div className="flex shrink-0 items-center gap-2.5">
+                              <div className="flex shrink-0 items-center gap-1.5">
                                 <Num label="PTS" valor={s.pontos} anulada={anulada} />
                                 <Num label="AST" valor={s.assistencias} anulada={anulada} />
                                 <Num label="REB" valor={s.rebotes} anulada={anulada} />
                                 <Num label="3PT" valor={s.bolas_tres} anulada={anulada} />
+                                <Num label="ROU" valor={s.roubos} anulada={anulada} />
+                                <Num label="TOC" valor={s.tocos} anulada={anulada} />
                               </div>
                             </div>
                             {(podeDenunciar || denuncias > 0) && (

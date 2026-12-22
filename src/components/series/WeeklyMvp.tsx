@@ -12,7 +12,7 @@ import { getWeeklyMvps, WeeklyMvpWeek, RankedPlayer } from '@/services/supabase/
 /*
  * Aba "MVP da semana" da página do recorrente.
  * - Mostra o MVP calculado automaticamente a partir das estatísticas agregadas
- *   da semana (score = pontos + 2*assistências + bolas de 3).
+ *   da semana (score = pontos + 1.3*assistências + bolas de 3 + rebotes + roubos + tocos).
  * - Permite alternar entre as ÚLTIMAS 3 SEMANAS (janela limitada no serviço para
  *   a consulta não ficar extensa).
  */
@@ -28,16 +28,18 @@ function labelSemana(w: WeeklyMvpWeek): string {
   return `${format(ini, 'd', { locale: ptBR })} – ${format(fim, "d 'de' MMM", { locale: ptBR })}`;
 }
 
-// Mini-estatística de um jogador (PTS/AST/3PT).
+// Mini-estatística de um jogador (PTS/AST/REB/3PT/ROU/TOC).
 function Totais({ p }: { p: RankedPlayer }) {
   const itens = [
     { label: 'PTS', valor: p.pontos },
     { label: 'AST', valor: p.assistencias },
     { label: 'REB', valor: p.rebotes },
     { label: '3PT', valor: p.bolasTres },
+    { label: 'ROU', valor: p.roubos },
+    { label: 'TOC', valor: p.tocos },
   ];
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-1.5">
       {itens.map((i) => (
         <div key={i.label} className="text-center">
           <div className="text-sm font-bold leading-none text-primary">{i.valor}</div>
@@ -186,7 +188,7 @@ export default function WeeklyMvp({ seriesId }: Props) {
 
       {/* Transparência da fórmula (números são médias por jogo) */}
       <p className="text-center text-[11px] text-muted-foreground">
-        Médias por jogo · Pontuação = média de (pontos + 1.3×assistências + bolas de 3 + rebotes)
+        Médias por jogo · Pontuação = média de (pontos + 1.3×assistências + bolas de 3 + rebotes + roubos + tocos)
       </p>
     </div>
   );

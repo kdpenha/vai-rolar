@@ -12,6 +12,8 @@ export interface PlayerStat {
   assistencias: number | null;
   bolas_tres: number | null;
   rebotes: number | null;
+  roubos: number | null; // roubos de bola (steals)
+  tocos: number | null;  // tocos/bloqueios (blocks)
   // true quando a estatística foi anulada por denúncias (ver stat_reports).
   // Linhas anuladas são excluídas de rankings/MVP e marcadas na UI.
   anulada: boolean;

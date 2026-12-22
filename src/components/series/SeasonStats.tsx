@@ -10,6 +10,8 @@ import {
   Handshake,
   Grab,
   Crosshair,
+  Hand,
+  Shield,
   type LucideIcon,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,7 +34,7 @@ interface Props {
 // Configuração visual de cada ranking de desempenho: qual estatística ele usa
 // (chave em stats.rankings), o apelido/título, a legenda, o ícone e a unidade
 // mostrada ao lado do número.
-type RankKey = 'pontos' | 'assistencias' | 'rebotes' | 'bolasTres';
+type RankKey = 'pontos' | 'assistencias' | 'rebotes' | 'bolasTres' | 'roubos' | 'tocos';
 
 interface RankConfig {
   key: RankKey;
@@ -48,6 +50,8 @@ const RANKINGS_CONFIG: RankConfig[] = [
   { key: 'assistencias', apelido: 'Magic da pelada', legenda: 'Melhor média de assistências', icon: Handshake, unidade: 'assist.' },
   { key: 'rebotes', apelido: 'Rodman da pelada', legenda: 'Melhor média de rebotes', icon: Grab, unidade: 'reb.' },
   { key: 'bolasTres', apelido: 'Curry da pelada', legenda: 'Melhor média de bolas de 3', icon: Crosshair, unidade: 'de 3' },
+  { key: 'roubos', apelido: 'Payton da pelada', legenda: 'Melhor média de roubos de bola', icon: Hand, unidade: 'roubo', plural: 'roubos' },
+  { key: 'tocos', apelido: 'Mutombo da pelada', legenda: 'Melhor média de tocos', icon: Shield, unidade: 'toco', plural: 'tocos' },
 ];
 
 // Avatar pequeno reutilizável.

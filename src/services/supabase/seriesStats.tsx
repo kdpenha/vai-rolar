@@ -43,6 +43,8 @@ export interface StatRankings {
   assistencias: StatRankItem[];
   rebotes: StatRankItem[];
   bolasTres: StatRankItem[];
+  roubos: StatRankItem[];
+  tocos: StatRankItem[];
 }
 
 export interface SeriesStats {
@@ -58,6 +60,8 @@ const RANKINGS_VAZIO: StatRankings = {
   assistencias: [],
   rebotes: [],
   bolasTres: [],
+  roubos: [],
+  tocos: [],
 };
 
 const VAZIO: SeriesStats = {
@@ -88,7 +92,7 @@ export async function getSeriesStats(seriesId: string): Promise<SeriesStats> {
     supabase.from('attendances').select('user_id').in('court_id', courtIds),
     supabase
       .from('partida_stats')
-      .select('user_id, pontos, assistencias, bolas_tres, rebotes')
+      .select('user_id, pontos, assistencias, bolas_tres, rebotes, roubos, tocos')
       .in('court_id', courtIds)
       // Partidas anuladas por denúncias não entram nos rankings.
       .eq('anulada', false),
@@ -105,14 +109,16 @@ export async function getSeriesStats(seriesId: string): Promise<SeriesStats> {
   const jogadoresDistintos = presencasPorUser.size;
 
   // Totais de desempenho por jogador + nº de PARTIDAS (para a média — D4).
-  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; partidas: number };
+  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; roubos: number; tocos: number; partidas: number };
   const totPorUser = new Map<string, Tot>();
   (stats ?? []).forEach((s) => {
-    const cur = totPorUser.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, partidas: 0 };
+    const cur = totPorUser.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, roubos: 0, tocos: 0, partidas: 0 };
     cur.pontos += s.pontos ?? 0;
     cur.assistencias += s.assistencias ?? 0;
     cur.bolasTres += s.bolas_tres ?? 0;
     cur.rebotes += s.rebotes ?? 0;
+    cur.roubos += s.roubos ?? 0;
+    cur.tocos += s.tocos ?? 0;
     cur.partidas += 1;
     totPorUser.set(s.user_id, cur);
   });
@@ -155,6 +161,8 @@ export async function getSeriesStats(seriesId: string): Promise<SeriesStats> {
     assistencias: montarRanking((t) => t.assistencias),
     rebotes: montarRanking((t) => t.rebotes),
     bolasTres: montarRanking((t) => t.bolasTres),
+    roubos: montarRanking((t) => t.roubos),
+    tocos: montarRanking((t) => t.tocos),
   };
 
   return { edicoesRealizadas, mediaConfirmados, jogadoresDistintos, frequencia, rankings };

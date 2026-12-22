@@ -15,6 +15,8 @@ export interface PartidaStat {
   assistencias: number | null;
   rebotes: number | null;
   bolas_tres: number | null;
+  roubos: number | null; // roubos de bola (steals)
+  tocos: number | null;  // tocos/bloqueios (blocks)
   // true quando a estatística DAQUELA PARTIDA foi anulada por denúncias.
   anulada: boolean;
   created_at: string;
@@ -40,8 +42,8 @@ export interface JogadorPeladaAgg {
   nome: string | null;
   foto: string | null;
   partidasJogadas: number; // partidas (válidas) em que o jogador informou números
-  total: { pontos: number; assistencias: number; rebotes: number; bolasTres: number };
-  media: { pontos: number; assistencias: number; rebotes: number; bolasTres: number };
+  total: { pontos: number; assistencias: number; rebotes: number; bolasTres: number; roubos: number; tocos: number };
+  media: { pontos: number; assistencias: number; rebotes: number; bolasTres: number; roubos: number; tocos: number };
   // Pontuação de destaque calculada SOBRE AS MÉDIAS (base do MVP da pelada — D9).
   score: number;
 }

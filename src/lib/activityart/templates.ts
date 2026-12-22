@@ -25,10 +25,14 @@ export type StatTileKey =
   | 'meusAssistencias'
   | 'meusRebotes'
   | 'meusBolasTres'
+  | 'meusRoubos'
+  | 'meusTocos'
   | 'totalPontos'
   | 'totalAssistencias'
   | 'totalRebotes'
-  | 'totalBolasTres';
+  | 'totalBolasTres'
+  | 'totalRoubos'
+  | 'totalTocos';
 
 // Paleta usada pelo renderizador (cores literais, alinhadas à marca).
 export interface ArtPalette {
@@ -79,7 +83,56 @@ const PARA_TOTAL: Partial<Record<StatTileKey, StatTileKey>> = {
   meusAssistencias: 'totalAssistencias',
   meusRebotes: 'totalRebotes',
   meusBolasTres: 'totalBolasTres',
+  meusRoubos: 'totalRoubos',
+  meusTocos: 'totalTocos',
 };
+
+// -----------------------------------------------------------------------------
+// Seleção de estatísticas pelo usuário (quais números a arte mostra).
+// Cada "base" é uma estatística neutra (sem ser "meus" ou "total"); o render
+// resolve para "meus*" (quando o jogador informou) ou "total*" (senão).
+// -----------------------------------------------------------------------------
+export type StatBase = 'pontos' | 'assistencias' | 'rebotes' | 'bolasTres' | 'roubos' | 'tocos';
+
+export interface StatBaseInfo {
+  base: StatBase;
+  label: string;        // rótulo no seletor da UI ("Pontos", "Roubos"…)
+  meus: StatTileKey;    // tile dos números do próprio jogador
+  total: StatTileKey;   // tile do total da pelada (fallback / não logado)
+}
+
+// Catálogo das estatísticas selecionáveis, NA ORDEM em que aparecem na arte.
+export const STAT_BASES: StatBaseInfo[] = [
+  { base: 'pontos',       label: 'Pontos',      meus: 'meusPontos',       total: 'totalPontos' },
+  { base: 'assistencias', label: 'Assistências', meus: 'meusAssistencias', total: 'totalAssistencias' },
+  { base: 'rebotes',      label: 'Rebotes',     meus: 'meusRebotes',      total: 'totalRebotes' },
+  { base: 'bolasTres',    label: 'Bolas de 3',  meus: 'meusBolasTres',    total: 'totalBolasTres' },
+  { base: 'roubos',       label: 'Roubos',      meus: 'meusRoubos',       total: 'totalRoubos' },
+  { base: 'tocos',        label: 'Tocos',       meus: 'meusTocos',        total: 'totalTocos' },
+];
+
+// A arte comporta no máximo 4 tiles na base (layout de até 4 colunas).
+export const MAX_TILES = 4;
+
+// Seleção inicial (as 4 clássicas), igual ao template "Resumo".
+export const STAT_BASES_PADRAO: StatBase[] = ['pontos', 'assistencias', 'rebotes', 'bolasTres'];
+
+/*
+ * Resolve as tiles a desenhar a partir das estatísticas que o usuário escolheu:
+ *  - mantém a ORDEM fixa de STAT_BASES (não a ordem de clique), para o layout
+ *    ficar estável;
+ *  - troca cada estatística por "meus*" quando o jogador informou números, ou
+ *    "total*" quando não (arte nunca fica vazia);
+ *  - limita a MAX_TILES.
+ */
+export function tilesDaSelecao(bases: StatBase[], summary: ActivitySummary): StatTileKey[] {
+  const selecionadas = new Set(bases);
+  const temMeus = summary.meusNumeros != null;
+  return STAT_BASES
+    .filter((info) => selecionadas.has(info.base))
+    .map((info) => (temMeus ? info.meus : info.total))
+    .slice(0, MAX_TILES);
+}
 
 /*
  * Resolve quais tiles realmente desenhar para um resumo específico:

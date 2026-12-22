@@ -7,6 +7,8 @@ import {
   Handshake,
   Grab,
   Crosshair,
+  Hand,
+  Shield,
   Flame,
   ShieldAlert,
   type LucideIcon,
@@ -183,6 +185,20 @@ export default function ProfileStatsPanel({ stats }: Props) {
                 media={desempenho.medias.bolasTres}
                 unidade="de 3"
               />
+              <StatLinha
+                icon={Hand}
+                label="Roubos de bola"
+                total={desempenho.totais.roubos}
+                media={desempenho.medias.roubos}
+                unidade="roubos"
+              />
+              <StatLinha
+                icon={Shield}
+                label="Tocos"
+                total={desempenho.totais.tocos}
+                media={desempenho.medias.tocos}
+                unidade="tocos"
+              />
             </ul>
 
             {/* Melhor jogo (quando há data da edição). */}
@@ -213,8 +229,8 @@ export default function ProfileStatsPanel({ stats }: Props) {
         ) : (
           <div className="rounded-xl border border-dashed border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
             Ainda sem estatísticas de partidas. Os números aparecem aqui quando o
-            jogador informa pontos, assistências, rebotes e bolas de 3 nas partidas
-            em que jogou.
+            jogador informa pontos, assistências, rebotes, bolas de 3, roubos e
+            tocos nas partidas em que jogou.
           </div>
         )}
       </section>

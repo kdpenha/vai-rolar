@@ -11,7 +11,7 @@ import { upsertMyPartidaStat, deleteMyPartidaStat } from '@/services/supabase/pa
 /*
  * PartidaStatsForm — diálogo em que o PRÓPRIO jogador informa/edita seus números
  * de UMA partida (auto-lançamento, D1): escolhe o lado (Time A/B — D8) e lança
- * pontos, assistências, rebotes e bolas de 3.
+ * pontos, assistências, rebotes, bolas de 3, roubos de bola e tocos.
  *
  * O teto de pontos por lado (D2/§4.3) é garantido no banco por trigger: se a soma
  * dos pontos do lado passar do `ponto_alvo` da partida, o upsert falha e a
@@ -47,6 +47,8 @@ export default function PartidaStatsForm({ open, onOpenChange, partida, seriesId
   const [assistencias, setAssistencias] = useState('');
   const [rebotes, setRebotes] = useState('');
   const [bolasTres, setBolasTres] = useState('');
+  const [roubos, setRoubos] = useState('');
+  const [tocos, setTocos] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   // Pré-preenche com o que já foi informado (se houver) ao abrir.
@@ -57,6 +59,8 @@ export default function PartidaStatsForm({ open, onOpenChange, partida, seriesId
     setAssistencias(numStr(atual?.assistencias));
     setRebotes(numStr(atual?.rebotes));
     setBolasTres(numStr(atual?.bolas_tres));
+    setRoubos(numStr(atual?.roubos));
+    setTocos(numStr(atual?.tocos));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, partida.id]);
 
@@ -73,6 +77,8 @@ export default function PartidaStatsForm({ open, onOpenChange, partida, seriesId
       assistencias: parseStat(assistencias),
       rebotes: parseStat(rebotes),
       bolasTres: parseStat(bolasTres),
+      roubos: parseStat(roubos),
+      tocos: parseStat(tocos),
     });
     setSalvando(false);
     if (error) {
@@ -150,6 +156,16 @@ export default function PartidaStatsForm({ open, onOpenChange, partida, seriesId
             <span className="block text-[11px] font-medium text-muted-foreground">Bolas 3</span>
             <Input type="number" min={0} inputMode="numeric" value={bolasTres}
               onChange={(e) => setBolasTres(e.target.value)} className="text-center" />
+          </label>
+          <label className="space-y-1 text-center">
+            <span className="block text-[11px] font-medium text-muted-foreground">Roubos</span>
+            <Input type="number" min={0} inputMode="numeric" value={roubos}
+              onChange={(e) => setRoubos(e.target.value)} className="text-center" />
+          </label>
+          <label className="space-y-1 text-center">
+            <span className="block text-[11px] font-medium text-muted-foreground">Tocos</span>
+            <Input type="number" min={0} inputMode="numeric" value={tocos}
+              onChange={(e) => setTocos(e.target.value)} className="text-center" />
           </label>
         </div>
 

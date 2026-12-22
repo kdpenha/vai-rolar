@@ -9,22 +9,25 @@ import { supabase } from '@/integrations/supabase/client';
  * destaque. O MVP da semana é o 1º do ranking.
  *
  * Fórmula de destaque (alinhada com o autor):
- *   score = pontos + 1.3*assistências + bolas de 3 + rebotes
- *   (desempate por pontos)
+ *   score = pontos + 1.3*assistências + bolas de 3 + rebotes + roubos + tocos
+ *   (assistências pesam 1.3; o resto peso 1; desempate por pontos)
  *
  * JANELA LIMITADA: considera só as ÚLTIMAS 3 SEMANAS (semana atual + 2
  * anteriores). Isso evita uma consulta extensa — filtra as edições por data_hora
  * a partir do início dessa janela.
  */
 
-// Peso da fórmula de destaque.
+// Peso da fórmula de destaque. Assistências pesam 1.3; pontos, bolas de 3,
+// rebotes, roubos e tocos pesam 1 cada.
 export function scoreDestaque(t: {
   pontos: number;
   assistencias: number;
   bolasTres: number;
   rebotes: number;
+  roubos: number;
+  tocos: number;
 }): number {
-  return t.pontos + 1.3 * t.assistencias + t.bolasTres + t.rebotes;
+  return t.pontos + 1.3 * t.assistencias + t.bolasTres + t.rebotes + t.roubos + t.tocos;
 }
 
 // Jogador rankeado na semana. IMPORTANTE: pontos/assistencias/bolasTres/rebotes
@@ -40,6 +43,8 @@ export interface RankedPlayer {
   assistencias: number;
   bolasTres: number;
   rebotes: number;
+  roubos: number;
+  tocos: number;
   jogos: number;
   score: number;
 }
@@ -90,7 +95,7 @@ export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> 
   const courtIds = editions.map((e) => e.id);
   const { data: stats } = await supabase
     .from('partida_stats')
-    .select('court_id, user_id, pontos, assistencias, bolas_tres, rebotes')
+    .select('court_id, user_id, pontos, assistencias, bolas_tres, rebotes, roubos, tocos')
     .in('court_id', courtIds)
     // Partidas anuladas por denúncias não concorrem a MVP.
     .eq('anulada', false);
@@ -104,17 +109,19 @@ export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> 
 
   // Agrega por semana -> jogador. Soma as edições da semana e conta em quantas o
   // jogador informou números (`jogos`), para depois tirar a MÉDIA por jogo.
-  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; jogos: number };
+  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; roubos: number; tocos: number; jogos: number };
   const agg = new Map<string, Map<string, Tot>>();
   (stats ?? []).forEach((s) => {
     const key = courtWeek.get(s.court_id);
     if (!key) return;
     const porJogador = agg.get(key) ?? new Map<string, Tot>();
-    const cur = porJogador.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, jogos: 0 };
+    const cur = porJogador.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, roubos: 0, tocos: 0, jogos: 0 };
     cur.pontos += s.pontos ?? 0;
     cur.assistencias += s.assistencias ?? 0;
     cur.bolasTres += s.bolas_tres ?? 0;
     cur.rebotes += s.rebotes ?? 0;
+    cur.roubos += s.roubos ?? 0;
+    cur.tocos += s.tocos ?? 0;
     cur.jogos += 1;
     porJogador.set(s.user_id, cur);
     agg.set(key, porJogador);
@@ -134,6 +141,8 @@ export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> 
         const mediaAssist = media1(t.assistencias, t.jogos);
         const mediaBolas = media1(t.bolasTres, t.jogos);
         const mediaReb = media1(t.rebotes, t.jogos);
+        const mediaRoubos = media1(t.roubos, t.jogos);
+        const mediaTocos = media1(t.tocos, t.jogos);
         return {
           userId,
           nome: perfil.get(userId)?.nome ?? null,
@@ -142,12 +151,16 @@ export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> 
           assistencias: mediaAssist,
           bolasTres: mediaBolas,
           rebotes: mediaReb,
+          roubos: mediaRoubos,
+          tocos: mediaTocos,
           jogos: t.jogos,
           score: scoreDestaque({
             pontos: mediaPontos,
             assistencias: mediaAssist,
             bolasTres: mediaBolas,
             rebotes: mediaReb,
+            roubos: mediaRoubos,
+            tocos: mediaTocos,
           }),
         };
       })

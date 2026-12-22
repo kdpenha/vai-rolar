@@ -34,6 +34,8 @@ export interface DesempenhoNumeros {
   assistencias: number;
   rebotes: number;
   bolasTres: number;
+  roubos: number;
+  tocos: number;
 }
 
 // Melhor jogo do jogador (maior pontuação de destaque).

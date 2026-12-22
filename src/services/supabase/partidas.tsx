@@ -164,10 +164,13 @@ export async function upsertMyPartidaStat(params: {
   assistencias?: number | null;
   rebotes?: number | null;
   bolasTres?: number | null;
+  roubos?: number | null;
+  tocos?: number | null;
 }) {
   const {
     partidaId, courtId, seriesId, userId,
     lado = null, pontos = null, assistencias = null, rebotes = null, bolasTres = null,
+    roubos = null, tocos = null,
   } = params;
 
   return supabase
@@ -183,6 +186,8 @@ export async function upsertMyPartidaStat(params: {
         assistencias,
         rebotes,
         bolas_tres: bolasTres,
+        roubos,
+        tocos,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'partida_id,user_id' },
@@ -210,7 +215,7 @@ export async function deleteMyPartidaStat(partidaId: string, userId: string) {
 export function agregarPelada(stats: PartidaStatComJogador[]): JogadorPeladaAgg[] {
   type Acc = {
     nome: string | null; foto: string | null;
-    pontos: number; assistencias: number; rebotes: number; bolasTres: number;
+    pontos: number; assistencias: number; rebotes: number; bolasTres: number; roubos: number; tocos: number;
     partidas: number;
   };
   const porUser = new Map<string, Acc>();
@@ -220,12 +225,14 @@ export function agregarPelada(stats: PartidaStatComJogador[]): JogadorPeladaAgg[
     .forEach((s) => {
       const cur = porUser.get(s.user_id) ?? {
         nome: s.jogadorNome, foto: s.jogadorFoto,
-        pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0, partidas: 0,
+        pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0, roubos: 0, tocos: 0, partidas: 0,
       };
       cur.pontos += s.pontos ?? 0;
       cur.assistencias += s.assistencias ?? 0;
       cur.rebotes += s.rebotes ?? 0;
       cur.bolasTres += s.bolas_tres ?? 0;
+      cur.roubos += s.roubos ?? 0;
+      cur.tocos += s.tocos ?? 0;
       cur.partidas += 1;
       porUser.set(s.user_id, cur);
     });
@@ -239,19 +246,26 @@ export function agregarPelada(stats: PartidaStatComJogador[]): JogadorPeladaAgg[
         assistencias: media1(a.assistencias, a.partidas),
         rebotes: media1(a.rebotes, a.partidas),
         bolasTres: media1(a.bolasTres, a.partidas),
+        roubos: media1(a.roubos, a.partidas),
+        tocos: media1(a.tocos, a.partidas),
       };
       return {
         userId,
         nome: a.nome,
         foto: a.foto,
         partidasJogadas: a.partidas,
-        total: { pontos: a.pontos, assistencias: a.assistencias, rebotes: a.rebotes, bolasTres: a.bolasTres },
+        total: {
+          pontos: a.pontos, assistencias: a.assistencias, rebotes: a.rebotes,
+          bolasTres: a.bolasTres, roubos: a.roubos, tocos: a.tocos,
+        },
         media,
         score: scoreDestaque({
           pontos: media.pontos,
           assistencias: media.assistencias,
           bolasTres: media.bolasTres,
           rebotes: media.rebotes,
+          roubos: media.roubos,
+          tocos: media.tocos,
         }),
       };
     })

@@ -37,6 +37,8 @@ export interface ActivitySummary {
     assistencias: number;
     rebotes: number;
     bolasTres: number;
+    roubos: number;
+    tocos: number;
   };
   /** Estatística do usuário logado nesta pelada (null se ele não informou). */
   meusNumeros: PlayerStat | null;

@@ -10,13 +10,13 @@
  */
 
 // Versão atual das novidades. Mudou? O modal reabre e o sino volta a avisar.
-export const CHANGELOG_VERSION = '7.8';
+export const CHANGELOG_VERSION = '7.9';
 
 // Data desta leva de novidades (usada como "há X" no aviso do sino).
-export const CHANGELOG_DATE = '2026-12-22T18:00:00';
+export const CHANGELOG_DATE = '2026-12-22T20:00:00';
 
 // Resumo curto exibido como corpo do aviso no sino.
-export const CHANGELOG_RESUMO = 'Estatísticas agora por partida: MVP e rankings pela média';
+export const CHANGELOG_RESUMO = 'Agora tem roubos de bola e tocos nas estatísticas + aviso de resumo quando a pelada acaba';
 
 // Chave do localStorage que marca a última versão de novidades já vista.
 // Compartilhada pelo modal (Home) e pelo sino, para ficarem em sincronia.

@@ -165,6 +165,10 @@ function resolverTile(key: StatTileKey, s: ActivitySummary): { valor: string; ro
       return { valor: String(s.meusNumeros?.rebotes ?? 0), rotulo: 'REB' };
     case 'meusBolasTres':
       return { valor: String(s.meusNumeros?.bolas_tres ?? 0), rotulo: '3PT' };
+    case 'meusRoubos':
+      return { valor: String(s.meusNumeros?.roubos ?? 0), rotulo: 'ROU' };
+    case 'meusTocos':
+      return { valor: String(s.meusNumeros?.tocos ?? 0), rotulo: 'TOC' };
     case 'totalPontos':
       return { valor: String(s.totalPelada.pontos), rotulo: 'PTS' };
     case 'totalAssistencias':
@@ -173,6 +177,10 @@ function resolverTile(key: StatTileKey, s: ActivitySummary): { valor: string; ro
       return { valor: String(s.totalPelada.rebotes), rotulo: 'REB' };
     case 'totalBolasTres':
       return { valor: String(s.totalPelada.bolasTres), rotulo: '3PT' };
+    case 'totalRoubos':
+      return { valor: String(s.totalPelada.roubos), rotulo: 'ROU' };
+    case 'totalTocos':
+      return { valor: String(s.totalPelada.tocos), rotulo: 'TOC' };
   }
 }
 
@@ -182,6 +190,9 @@ interface RenderParams {
   template: ArtTemplate;
   // Imagem de fundo já carregada; null desenha só o fundo escuro (sem mídia).
   image: HTMLImageElement | null;
+  // Tiles a desenhar (estatísticas escolhidas pelo usuário). Quando omitido, cai
+  // no conjunto fixo do template (tilesEfetivas) — compat com usos antigos.
+  tiles?: StatTileKey[];
 }
 
 /*
@@ -189,7 +200,7 @@ interface RenderParams {
  * cada mudança (troca de fundo, outro template) que redesenha do zero.
  * Chame ensureFonts() uma vez antes para o texto sair com as fontes certas.
  */
-export function renderActivityArt({ canvas, summary, template, image }: RenderParams): void {
+export function renderActivityArt({ canvas, summary, template, image, tiles: tilesParam }: RenderParams): void {
   canvas.width = ART_WIDTH;
   canvas.height = ART_HEIGHT;
   const ctx = canvas.getContext('2d');
@@ -249,7 +260,7 @@ export function renderActivityArt({ canvas, summary, template, image }: RenderPa
 
   // 6) Bloco inferior, empilhado de baixo para cima:
   //    tiles (PTS/AST/REB/3PT) → legenda → título → meta.
-  const tiles = tilesEfetivas(template, summary);
+  const tiles = tilesParam ?? tilesEfetivas(template, summary);
   const nCols = Math.max(tiles.length, 1);
   const setLetterSpacing = (v: string) => {
     if ('letterSpacing' in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = v;

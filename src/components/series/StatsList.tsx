@@ -159,11 +159,13 @@ export default function StatsList({ series }: Props) {
                                 </span>
                               </div>
                             </Link>
-                            <div className="flex shrink-0 items-center gap-2.5">
+                            <div className="flex shrink-0 items-center gap-1.5">
                               <Num label="PTS" valor={a.media.pontos} />
                               <Num label="AST" valor={a.media.assistencias} />
                               <Num label="REB" valor={a.media.rebotes} />
                               <Num label="3PT" valor={a.media.bolasTres} />
+                              <Num label="ROU" valor={a.media.roubos} />
+                              <Num label="TOC" valor={a.media.tocos} />
                             </div>
                           </div>
                         </li>

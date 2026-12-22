@@ -1,9 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, MapPin, Download, Share2, Loader2 } from 'lucide-react';
+import { ImagePlus, MapPin, Download, Share2, Loader2, BarChart3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/hooks/use-toast';
 import { ActivitySummary } from '@/types/activitySummary';
-import { TEMPLATE_PADRAO } from '@/lib/activityart/templates';
+import {
+  TEMPLATE_PADRAO,
+  STAT_BASES,
+  STAT_BASES_PADRAO,
+  MAX_TILES,
+  tilesDaSelecao,
+  type StatBase,
+} from '@/lib/activityart/templates';
 import {
   ensureFonts,
   loadImageFromFile,
@@ -52,6 +59,19 @@ export default function ActivityShareStudio({ summary }: Props) {
   // Trava enquanto carrega a foto da quadra (CORS/rede) ou exporta.
   const [carregandoFundo, setCarregandoFundo] = useState(false);
   const [exportando, setExportando] = useState(false);
+  // Estatísticas que o usuário escolheu mostrar no card (até MAX_TILES).
+  const [bases, setBases] = useState<StatBase[]>(STAT_BASES_PADRAO);
+
+  // Liga/desliga uma estatística na arte: nunca deixa ficar sem nenhuma e não
+  // passa do limite de tiles (os botões já ficam desabilitados ao bater no máximo).
+  const alternarBase = (base: StatBase) => {
+    setBases((atual) => {
+      if (atual.includes(base)) {
+        return atual.length === 1 ? atual : atual.filter((b) => b !== base);
+      }
+      return atual.length >= MAX_TILES ? atual : [...atual, base];
+    });
+  };
 
   // Carrega as fontes da marca uma vez (para o texto sair certo no canvas).
   useEffect(() => {
@@ -66,8 +86,9 @@ export default function ActivityShareStudio({ summary }: Props) {
       summary,
       template: TEMPLATE_PADRAO,
       image,
+      tiles: tilesDaSelecao(bases, summary),
     });
-  }, [image, fontsReady, summary]);
+  }, [image, fontsReady, summary, bases]);
 
   // Fundo vindo da galeria/câmera (File local — origem segura, sem CORS).
   const aoEscolherArquivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -176,6 +197,40 @@ export default function ActivityShareStudio({ summary }: Props) {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Escolha de quais estatísticas aparecem no card (até MAX_TILES). */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <BarChart3 className="h-4 w-4 text-primary" /> Estatísticas na arte
+          </p>
+          <span className="text-xs text-muted-foreground">{bases.length}/{MAX_TILES}</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {STAT_BASES.map((info) => {
+            const ativa = bases.includes(info.base);
+            const noMax = !ativa && bases.length >= MAX_TILES;
+            return (
+              <Button
+                key={info.base}
+                type="button"
+                variant={ativa ? 'default' : 'outline'}
+                size="sm"
+                disabled={noMax}
+                onClick={() => alternarBase(info.base)}
+              >
+                {info.label}
+              </Button>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Escolha até {MAX_TILES} números para o card.{' '}
+          {summary.meusNumeros
+            ? 'São os seus números nesta pelada.'
+            : 'Enquanto você não lançar os seus, mostramos o total da pelada.'}
+        </p>
       </div>
 
       {/* Escolha de fundo */}

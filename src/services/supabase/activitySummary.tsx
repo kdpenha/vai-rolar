@@ -65,8 +65,10 @@ export async function getActivitySummary(
       assistencias: acc.assistencias + (s.assistencias ?? 0),
       rebotes: acc.rebotes + (s.rebotes ?? 0),
       bolasTres: acc.bolasTres + (s.bolas_tres ?? 0),
+      roubos: acc.roubos + (s.roubos ?? 0),
+      tocos: acc.tocos + (s.tocos ?? 0),
     }),
-    { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0 },
+    { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0, roubos: 0, tocos: 0 },
   );
 
   // Agregado por MÉDIA (base do MVP — D9: "o total infla quem jogou mais").
@@ -85,6 +87,8 @@ export async function getActivitySummary(
         assistencias: meuAgg.total.assistencias,
         bolas_tres: meuAgg.total.bolasTres,
         rebotes: meuAgg.total.rebotes,
+        roubos: meuAgg.total.roubos,
+        tocos: meuAgg.total.tocos,
         anulada: false,
         created_at: court.data_hora,
         updated_at: court.data_hora,

@@ -41,8 +41,8 @@ const PRESENCA_VAZIA: ProfilePresenca = {
 
 const DESEMPENHO_VAZIO: ProfileDesempenho = {
   jogosComNumeros: 0,
-  totais: { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0 },
-  medias: { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0 },
+  totais: { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0, roubos: 0, tocos: 0 },
+  medias: { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0, roubos: 0, tocos: 0 },
   scoreTotal: 0,
   scoreMedio: 0,
   melhorJogo: null,
@@ -90,7 +90,7 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
     supabase.from('courts').select('id, data_hora, nivel, series_id').in('id', courtIds),
     supabase
       .from('partida_stats')
-      .select('court_id, pontos, assistencias, bolas_tres, rebotes')
+      .select('court_id, pontos, assistencias, bolas_tres, rebotes, roubos, tocos')
       .eq('user_id', userId)
       .eq('anulada', false),
     supabase
@@ -146,7 +146,7 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
   // ---------------------------------------------------------------------------
   const valid = stats ?? [];
   const jogosComNumeros = valid.length;
-  const totais = { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0 };
+  const totais = { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0, roubos: 0, tocos: 0 };
   let scoreTotal = 0;
   let melhorJogo: MelhorJogo | null = null;
   const tendencia: ProfileTendenciaPonto[] = [];
@@ -156,13 +156,17 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
     const assistencias = s.assistencias ?? 0;
     const rebotes = s.rebotes ?? 0;
     const bolasTres = s.bolas_tres ?? 0;
+    const roubos = s.roubos ?? 0;
+    const tocos = s.tocos ?? 0;
 
     totais.pontos += pontos;
     totais.assistencias += assistencias;
     totais.rebotes += rebotes;
     totais.bolasTres += bolasTres;
+    totais.roubos += roubos;
+    totais.tocos += tocos;
 
-    const score = scoreDestaque({ pontos, assistencias, bolasTres, rebotes });
+    const score = scoreDestaque({ pontos, assistencias, bolasTres, rebotes, roubos, tocos });
     scoreTotal += score;
 
     const data = courtById.get(s.court_id)?.data_hora ?? null;
@@ -192,6 +196,8 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
       assistencias: media(totais.assistencias),
       rebotes: media(totais.rebotes),
       bolasTres: media(totais.bolasTres),
+      roubos: media(totais.roubos),
+      tocos: media(totais.tocos),
     },
     scoreTotal,
     scoreMedio: media(scoreTotal),

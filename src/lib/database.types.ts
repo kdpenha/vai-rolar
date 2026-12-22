@@ -455,6 +455,8 @@ export interface Database {
           assistencias: number | null
           rebotes: number | null
           bolas_tres: number | null
+          roubos: number | null
+          tocos: number | null
           anulada: boolean
           created_at: string
           updated_at: string
@@ -470,6 +472,8 @@ export interface Database {
           assistencias?: number | null
           rebotes?: number | null
           bolas_tres?: number | null
+          roubos?: number | null
+          tocos?: number | null
           anulada?: boolean
           created_at?: string
           updated_at?: string
@@ -485,6 +489,8 @@ export interface Database {
           assistencias?: number | null
           rebotes?: number | null
           bolas_tres?: number | null
+          roubos?: number | null
+          tocos?: number | null
           anulada?: boolean
           created_at?: string
           updated_at?: string
@@ -503,6 +509,8 @@ export interface Database {
           assistencias: number | null
           bolas_tres: number | null
           rebotes: number | null
+          roubos: number | null
+          tocos: number | null
           anulada: boolean
           created_at: string
           updated_at: string
@@ -516,6 +524,8 @@ export interface Database {
           assistencias?: number | null
           bolas_tres?: number | null
           rebotes?: number | null
+          roubos?: number | null
+          tocos?: number | null
           anulada?: boolean
           created_at?: string
           updated_at?: string
@@ -529,6 +539,8 @@ export interface Database {
           assistencias?: number | null
           bolas_tres?: number | null
           rebotes?: number | null
+          roubos?: number | null
+          tocos?: number | null
           anulada?: boolean
           created_at?: string
           updated_at?: string
