@@ -47,10 +47,10 @@ export default function LivePeladaStatsBanner() {
         >
           <BarChart3 className="h-5 w-5 shrink-0 text-live" />
           <p className="min-w-0 flex-1 text-sm">
-            <span className="font-semibold">{p.nome_local}</span> está rolando! Já lançou sua estatística?
+            <span className="font-semibold">{p.nome_local}</span> está rolando! Já lançou os números das suas partidas?
           </p>
           <Button size="sm" className="shrink-0" onClick={() => navigate(`/jogo/${p.id}`)}>
-            Informar
+            Lançar
           </Button>
           <Button
             variant="ghost"

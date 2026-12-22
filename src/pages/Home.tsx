@@ -14,6 +14,7 @@ import Changelog from '@/components/Changelog';
 import SideNav, { HomeView } from '@/components/SideNav';
 import BottomNav from '@/components/BottomNav';
 import LivePeladaStatsBanner from '@/components/stats/LivePeladaStatsBanner';
+import ResumoPeladaPrompt from '@/components/stats/ResumoPeladaPrompt';
 import { CHANGELOG_VERSION, CHANGELOG_SEEN_KEY } from '@/lib/changelog';
 
 export default function Home() {
@@ -92,6 +93,12 @@ export default function Home() {
       {showChangelog && (
         <Changelog closeModal={closeModal}/>
       )}
+
+      {/* Aviso "sua pelada acabou — gerar resumo?" (modal estilo changelog).
+          Segurado enquanto o changelog está aberto para os dois modais não
+          brigarem pela tela; o aviso de resumo aparece assim que o changelog
+          fechar (ou já de cara, quando não há novidades a mostrar). */}
+      <ResumoPeladaPrompt enabled={!showChangelog} />
 
     </div>;
 }

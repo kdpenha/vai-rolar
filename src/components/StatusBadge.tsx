@@ -23,7 +23,9 @@ type EffectiveStatus = 'live' | 'scheduled' | 'finished';
  * - 'live' se está marcado como live OU é um agendado cujo horário já chegou;
  * - 'scheduled' caso contrário (agendado para o futuro).
  */
-export function getEffectiveStatus(court: Court): EffectiveStatus {
+// Aceita qualquer objeto com status + data_hora (não precisa do Court inteiro),
+// para também servir a listas enxutas como o Histórico.
+export function getEffectiveStatus(court: Pick<Court, 'status' | 'data_hora'>): EffectiveStatus {
   if (court.status === 'finished') return 'finished';
   if (court.status === 'live') return 'live';
   if (court.data_hora <= new Date().toISOString()) return 'live';
@@ -48,7 +50,9 @@ const DURACAO_PELADA_MS = 5 * 60 * 60 * 1000;
  * data_hora x now em UTC) para ficar consistente com a regra de status do app.
  * started_at, quando preenchido, é o início real (jogo marcado como "live").
  */
-export function peladaEncerrada(court: Court): boolean {
+export function peladaEncerrada(
+  court: { status: string; started_at: string | null; data_hora: string },
+): boolean {
   if (court.status === 'finished') return true;
   if (getEffectiveStatus(court) === 'scheduled') return false;
   const inicio = court.started_at || court.data_hora;

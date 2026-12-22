@@ -44,10 +44,10 @@ interface RankConfig {
 }
 
 const RANKINGS_CONFIG: RankConfig[] = [
-  { key: 'pontos', apelido: 'King James da pelada', legenda: 'Artilharia · mais pontos', icon: Trophy, unidade: 'pt', plural: 'pts' },
-  { key: 'assistencias', apelido: 'Magic da pelada', legenda: 'Mais assistências', icon: Handshake, unidade: 'assist.' },
-  { key: 'rebotes', apelido: 'Rodman da pelada', legenda: 'Mais rebotes', icon: Grab, unidade: 'reb.' },
-  { key: 'bolasTres', apelido: 'Curry da pelada', legenda: 'Mais bolas de 3', icon: Crosshair, unidade: 'de 3' },
+  { key: 'pontos', apelido: 'King James da pelada', legenda: 'Artilharia · melhor média de pontos', icon: Trophy, unidade: 'pt', plural: 'pts' },
+  { key: 'assistencias', apelido: 'Magic da pelada', legenda: 'Melhor média de assistências', icon: Handshake, unidade: 'assist.' },
+  { key: 'rebotes', apelido: 'Rodman da pelada', legenda: 'Melhor média de rebotes', icon: Grab, unidade: 'reb.' },
+  { key: 'bolasTres', apelido: 'Curry da pelada', legenda: 'Melhor média de bolas de 3', icon: Crosshair, unidade: 'de 3' },
 ];
 
 // Avatar pequeno reutilizável.
@@ -104,7 +104,7 @@ function RankingDesempenho({ config, itens }: { config: RankConfig; itens: StatR
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm">{p.nome || 'Usuário'}</p>
                 <p className="text-[11px] text-muted-foreground">
-                  {p.edicoes} edição{p.edicoes !== 1 ? 'ões' : ''}
+                  média em {p.partidas} partida{p.partidas !== 1 ? 's' : ''}
                 </p>
               </div>
             </Link>

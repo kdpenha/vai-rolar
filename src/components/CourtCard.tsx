@@ -50,13 +50,18 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, is
   // Quantidade de comentários do jogo (exibida no botão "Comentários").
   const [ commentCount, setCommentCount ] = useState(0)
 
-  // Jogo recorrente: o card inteiro leva à página da série (/recorrente/:seriesId).
-  // Ignora cliques que caíram em elementos interativos (botões/links/foto-mapa)
-  // para não "roubar" ações como entrar no jogo, editar, excluir ou abrir o mapa.
+  // Clique no card (ignora cliques em botões/links/foto-mapa para não "roubar"
+  // ações como entrar no jogo, editar, excluir ou abrir o mapa):
+  //   - pelada ROLANDO agora  -> vai direto às ESTATÍSTICAS da pelada (/jogo/:id),
+  //     já que é o momento de lançar os números das partidas;
+  //   - senão, jogo recorrente -> página da série (/recorrente/:seriesId).
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!court.series_id) return;
     if ((e.target as HTMLElement).closest('button, a')) return;
-    navigate(`/recorrente/${court.series_id}`);
+    if (getEffectiveStatus(court) === 'live') {
+      navigate(`/jogo/${court.id}#estatisticas`);
+      return;
+    }
+    if (court.series_id) navigate(`/recorrente/${court.series_id}`);
   };
 
   useEffect( () => {

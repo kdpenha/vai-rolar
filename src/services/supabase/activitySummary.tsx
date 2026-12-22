@@ -2,8 +2,7 @@ import { ActivitySummary } from '@/types/activitySummary';
 import { PlayerStat } from '@/types/playerStats';
 import { Nivel } from '@/types/level';
 import { getCourtById } from './getCourtById';
-import { getStatsByCourt } from './playerStats';
-import { scoreDestaque } from './weeklyMvp';
+import { getPartidaStatsByCourt, agregarPelada } from './partidas';
 
 /*
  * Monta o "resumo da pelada" (ActivitySummary) consumido pela arte de
@@ -47,18 +46,19 @@ export async function getActivitySummary(
   courtId: string,
   userId?: string | null,
 ): Promise<ActivitySummary | null> {
-  // Reusa os services prontos: jogo + confirmados, e estatísticas por jogador.
+  // Reusa os services prontos: jogo + confirmados, e os lançamentos por partida.
   const [{ court, attendances }, stats] = await Promise.all([
     getCourtById(courtId),
-    getStatsByCourt(courtId),
+    getPartidaStatsByCourt(courtId),
   ]);
 
   if (!court) return null;
 
-  // Só estatísticas válidas entram em totais/MVP (anuladas por denúncia saem).
+  // Só lançamentos válidos entram em totais/MVP (partidas anuladas por denúncia saem).
   const validas = stats.filter((s) => !s.anulada);
 
-  // Total da pelada: soma dos números de todos os jogadores válidos.
+  // Total da pelada: soma dos números de todos os jogadores (sobre todas as
+  // partidas). O total segue sendo o número exibido na arte (pedido do autor).
   const totalPelada = validas.reduce(
     (acc, s) => ({
       pontos: acc.pontos + (s.pontos ?? 0),
@@ -69,30 +69,30 @@ export async function getActivitySummary(
     { pontos: 0, assistencias: 0, rebotes: 0, bolasTres: 0 },
   );
 
-  // Meus números desta pelada (a linha do próprio usuário, se informou).
-  const meusNumeros: PlayerStat | null = userId
-    ? (stats.find((s) => s.user_id === userId) ?? null)
+  // Agregado por MÉDIA (base do MVP — D9: "o total infla quem jogou mais").
+  const agregado = agregarPelada(stats);
+  const meuAgg = userId ? agregado.find((a) => a.userId === userId) ?? null : null;
+
+  // Meus números da pelada = meus TOTAIS (soma das minhas partidas). A arte
+  // mostra o total; o MVP é que é decidido pela média.
+  const meusNumeros: PlayerStat | null = meuAgg
+    ? {
+        id: `${courtId}:${userId}`,
+        series_id: court.series_id ?? null,
+        court_id: courtId,
+        user_id: userId!,
+        pontos: meuAgg.total.pontos,
+        assistencias: meuAgg.total.assistencias,
+        bolas_tres: meuAgg.total.bolasTres,
+        rebotes: meuAgg.total.rebotes,
+        anulada: false,
+        created_at: court.data_hora,
+        updated_at: court.data_hora,
+      }
     : null;
 
-  // MVP da pelada = maior score de destaque entre as estatísticas válidas
-  // (mesma fórmula do MVP semanal, mas sobre os números brutos deste único jogo).
-  // Desempate por pontos, coerente com o resto do app.
-  let melhor: { userId: string; pontos: number; score: number } | null = null;
-  validas.forEach((s) => {
-    const score = scoreDestaque({
-      pontos: s.pontos ?? 0,
-      assistencias: s.assistencias ?? 0,
-      bolasTres: s.bolas_tres ?? 0,
-      rebotes: s.rebotes ?? 0,
-    });
-    if (
-      !melhor ||
-      score > melhor.score ||
-      (score === melhor.score && (s.pontos ?? 0) > melhor.pontos)
-    ) {
-      melhor = { userId: s.user_id, pontos: s.pontos ?? 0, score };
-    }
-  });
+  // MVP da pelada = melhor MÉDIA (agregado já vem ordenado por score de média).
+  const melhor = agregado[0] ?? null;
 
   // O bloco de MVP só vale para a arte quando o próprio usuário é o MVP.
   const souMvp = !!userId && !!melhor && melhor.userId === userId;
@@ -109,6 +109,6 @@ export async function getActivitySummary(
     totalPelada,
     meusNumeros,
     souMvp,
-    mvp: melhor ? { pontos: melhor.pontos, score: melhor.score } : null,
+    mvp: melhor ? { pontos: melhor.media.pontos, score: melhor.score } : null,
   };
 }

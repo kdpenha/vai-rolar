@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, MapPinned } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
@@ -68,6 +68,7 @@ function aplicarMetaDoJogo(court: Court): () => void {
 export default function CourtDetail() {
   const { courtId } = useParams<{ courtId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, signOut } = useAuth();
 
   const [loading, setLoading] = useState(true);
@@ -105,6 +106,18 @@ export default function CourtDetail() {
     if (!court) return;
     return aplicarMetaDoJogo(court);
   }, [court]);
+
+  // Deep link para as estatísticas (#estatisticas): quando o card de uma pelada
+  // ROLANDO leva para cá, rola até a seção de estatísticas assim que ela existe.
+  useEffect(() => {
+    if (loading || !court) return;
+    if (location.hash !== '#estatisticas') return;
+    // espera o próximo frame para o CourtStats já estar montado
+    const t = setTimeout(() => {
+      document.getElementById('estatisticas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+    return () => clearTimeout(t);
+  }, [loading, court, location.hash]);
 
   // Realtime: atualiza confirmados e status deste jogo sem reload (escopado ao id).
   // `carregar` já é silencioso (não liga o skeleton), então a atualização é suave.
@@ -189,7 +202,7 @@ export default function CourtDetail() {
                 (não faz sentido lançar números de um jogo futuro). Serve tanto
                 para pelada avulsa quanto para edição de série recorrente. */}
             {getEffectiveStatus(court) !== 'scheduled' && (
-              <CourtStats court={court} attendances={attendances} />
+              <CourtStats court={court} attendances={attendances} canManage={isOwner || isSeriesManager} />
             )}
 
             {/* Chat do jogo: comentários para combinar detalhes (sem e-mail). */}

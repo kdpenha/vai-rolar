@@ -3,20 +3,21 @@ import { supabase } from '@/integrations/supabase/client';
 /*
  * Camada de acesso a dados das DENÚNCIAS de estatística (stat_reports).
  *
- * Contexto: as estatísticas de cada edição são auto-reportadas pelo próprio
- * jogador (player_stats). Para coibir números falsos, quem PARTICIPOU da edição
- * pode denunciar os números de outro jogador. Quando as denúncias atingem o
- * limite, a estatística é ANULADA (a flag player_stats.anulada é mantida por
- * trigger no banco; aqui calculamos a mesma regra para exibir contagem/limite).
+ * D5 (ver helpful/estatisticas-por-partida.md): a denúncia é POR PARTIDA. Cada
+ * lançamento de partida tem um botão "Denunciar"; quem participou da pelada pode
+ * denunciar os números de outro jogador NAQUELA partida. Quando as denúncias
+ * atingem o limite, a estatística daquela partida é ANULADA (a flag
+ * partida_stats.anulada é mantida por trigger no banco; aqui calculamos a mesma
+ * regra para exibir contagem/limite).
  *
- * REGRA (idêntica à do banco, ver 20261216_stat_reports.sql):
- *   anulada ⇔ denúncias >= least(3, ceil(participantes / 2))
- *   (3 denúncias OU metade — >= 50% — dos presentes, o que vier primeiro).
+ * REGRA (idêntica à do banco, ver 20261222_estatisticas_partidas.sql):
+ *   anulada ⇔ denúncias >= least(3, ceil(participantes_da_pelada / 2))
+ *   (3 denúncias OU metade — >= 50% — dos presentes na pelada, o que vier primeiro).
  */
 
 /*
- * Mínimo de denúncias para anular uma estatística, dado o nº de participantes
- * da edição. Espelha `least(3, ceil(participantes/2))` do SQL.
+ * Mínimo de denúncias para anular, dado o nº de participantes da pelada.
+ * Espelha `least(3, ceil(participantes/2))` do SQL.
  */
 export function limiteAnulacao(participantes: number): number {
   const metade = Math.ceil(participantes / 2);
@@ -24,7 +25,7 @@ export function limiteAnulacao(participantes: number): number {
 }
 
 /*
- * Informação de denúncias de UMA estatística (um jogador numa edição).
+ * Informação de denúncias de UMA estatística (um jogador numa partida).
  */
 export interface StatReportInfo {
   denuncias: number;    // quantas denúncias essa estatística recebeu
@@ -33,46 +34,43 @@ export interface StatReportInfo {
   denuncieiEu: boolean; // o usuário logado já denunciou essa estatística
 }
 
-// Chave do mapa de denúncias: edição + jogador alvo.
-export function reportKey(courtId: string, targetUserId: string): string {
-  return `${courtId}:${targetUserId}`;
+// Chave do mapa de denúncias: partida + jogador alvo.
+export function reportKey(partidaId: string, targetUserId: string): string {
+  return `${partidaId}:${targetUserId}`;
 }
 
 /*
- * Carrega a situação de denúncias das edições informadas, por (edição, jogador).
- * Faz duas consultas enxutas (limitadas aos court_ids da página):
- *   - stat_reports: todas as denúncias dessas edições.
- *   - attendances:  presenças (para o limite por metade dos participantes).
- *
- * Retorna um Map `${court_id}:${target_user_id}` -> StatReportInfo. Jogadores
- * sem nenhuma denúncia não entram no mapa (o chamador trata ausência como zero).
+ * Carrega a situação de denúncias das partidas informadas, por (partida, jogador).
+ * O limite usa o nº de participantes da PELADA (attendances do court), igual para
+ * todas as partidas dela. Retorna um Map `${partida_id}:${target_user_id}` ->
+ * StatReportInfo (jogadores sem denúncia não entram no mapa).
  */
 export async function getReportsInfo(
-  courtIds: string[],
+  partidaIds: string[],
+  courtId: string,
   meId?: string | null,
 ): Promise<Map<string, StatReportInfo>> {
   const mapa = new Map<string, StatReportInfo>();
-  if (courtIds.length === 0) return mapa;
+  if (partidaIds.length === 0) return mapa;
 
-  const [{ data: reports }, { data: atts }] = await Promise.all([
+  const [{ data: reports }, { count: participantes }] = await Promise.all([
     supabase
       .from('stat_reports')
-      .select('court_id, target_user_id, reporter_user_id')
-      .in('court_id', courtIds),
-    supabase.from('attendances').select('court_id').in('court_id', courtIds),
+      .select('partida_id, target_user_id, reporter_user_id')
+      .in('partida_id', partidaIds),
+    supabase
+      .from('attendances')
+      .select('user_id', { count: 'exact', head: true })
+      .eq('court_id', courtId),
   ]);
 
-  // Nº de participantes por edição (base do limite por metade).
-  const participantesPorCourt = new Map<string, number>();
-  (atts ?? []).forEach((a) => {
-    participantesPorCourt.set(a.court_id, (participantesPorCourt.get(a.court_id) ?? 0) + 1);
-  });
+  const limite = limiteAnulacao(participantes ?? 0);
 
-  // Agrupa denúncias por (edição, alvo): contagem + se o usuário logado votou.
+  // Agrupa por (partida, alvo): contagem + se o usuário logado votou.
   type Agg = { denuncias: number; denuncieiEu: boolean };
   const agg = new Map<string, Agg>();
   (reports ?? []).forEach((r) => {
-    const k = reportKey(r.court_id, r.target_user_id);
+    const k = reportKey(r.partida_id, r.target_user_id);
     const cur = agg.get(k) ?? { denuncias: 0, denuncieiEu: false };
     cur.denuncias += 1;
     if (meId && r.reporter_user_id === meId) cur.denuncieiEu = true;
@@ -80,8 +78,6 @@ export async function getReportsInfo(
   });
 
   agg.forEach((cur, k) => {
-    const courtId = k.slice(0, k.indexOf(':'));
-    const limite = limiteAnulacao(participantesPorCourt.get(courtId) ?? 0);
     mapa.set(k, {
       denuncias: cur.denuncias,
       limite,
@@ -95,16 +91,18 @@ export async function getReportsInfo(
 
 /*
  * Registra uma denúncia do usuário logado contra a estatística de outro jogador
- * numa edição. A RLS garante: só participante da edição, nunca a si mesmo, e só
- * se o alvo realmente informou estatística ali. Voto único (unique no banco).
+ * numa partida. A RLS garante: só participante da pelada, nunca a si mesmo, e só
+ * se o alvo realmente informou números nessa partida. Voto único (unique no banco).
  */
 export async function reportStat(params: {
+  partidaId: string;
   courtId: string;
   targetUserId: string;
   reporterId: string;
 }) {
-  const { courtId, targetUserId, reporterId } = params;
+  const { partidaId, courtId, targetUserId, reporterId } = params;
   return supabase.from('stat_reports').insert({
+    partida_id: partidaId,
     court_id: courtId,
     target_user_id: targetUserId,
     reporter_user_id: reporterId,
@@ -112,19 +110,18 @@ export async function reportStat(params: {
 }
 
 /*
- * Retira a própria denúncia (desfaz o voto). A RLS só deixa apagar a denúncia
- * feita pelo próprio usuário.
+ * Retira a própria denúncia (desfaz o voto). A RLS só deixa apagar a própria.
  */
 export async function unreportStat(params: {
-  courtId: string;
+  partidaId: string;
   targetUserId: string;
   reporterId: string;
 }) {
-  const { courtId, targetUserId, reporterId } = params;
+  const { partidaId, targetUserId, reporterId } = params;
   return supabase
     .from('stat_reports')
     .delete()
-    .eq('court_id', courtId)
+    .eq('partida_id', partidaId)
     .eq('target_user_id', targetUserId)
     .eq('reporter_user_id', reporterId);
 }

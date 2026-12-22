@@ -408,6 +408,91 @@ export interface Database {
         Relationships: []
       }
       // Estatística auto-reportada por jogador em cada edição de pelada recorrente.
+      // Uma partida (jogo até ponto_alvo) dentro de uma pelada.
+      partidas: {
+        Row: {
+          id: string
+          court_id: string
+          series_id: string | null
+          numero: number
+          ponto_alvo: number
+          status: string
+          created_by: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          court_id: string
+          series_id?: string | null
+          numero: number
+          ponto_alvo?: number
+          status?: string
+          created_by: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          court_id?: string
+          series_id?: string | null
+          numero?: number
+          ponto_alvo?: number
+          status?: string
+          created_by?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      // Estatística auto-reportada por jogador em cada PARTIDA (+ lado A/B).
+      partida_stats: {
+        Row: {
+          id: string
+          partida_id: string
+          court_id: string
+          series_id: string | null
+          user_id: string
+          lado: string | null
+          pontos: number | null
+          assistencias: number | null
+          rebotes: number | null
+          bolas_tres: number | null
+          anulada: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          partida_id: string
+          court_id: string
+          series_id?: string | null
+          user_id: string
+          lado?: string | null
+          pontos?: number | null
+          assistencias?: number | null
+          rebotes?: number | null
+          bolas_tres?: number | null
+          anulada?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          partida_id?: string
+          court_id?: string
+          series_id?: string | null
+          user_id?: string
+          lado?: string | null
+          pontos?: number | null
+          assistencias?: number | null
+          rebotes?: number | null
+          bolas_tres?: number | null
+          anulada?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      // COMPAT: player_stats agora é uma VIEW que soma partida_stats por
+      // (court_id, user_id) = total da pelada por jogador (só-leitura).
       player_stats: {
         Row: {
           id: string
@@ -455,6 +540,7 @@ export interface Database {
         Row: {
           id: string
           court_id: string
+          partida_id: string | null
           target_user_id: string
           reporter_user_id: string
           created_at: string
@@ -462,6 +548,7 @@ export interface Database {
         Insert: {
           id?: string
           court_id: string
+          partida_id?: string | null
           target_user_id: string
           reporter_user_id: string
           created_at?: string
@@ -469,6 +556,7 @@ export interface Database {
         Update: {
           id?: string
           court_id?: string
+          partida_id?: string | null
           target_user_id?: string
           reporter_user_id?: string
           created_at?: string

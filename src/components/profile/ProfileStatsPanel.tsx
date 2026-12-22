@@ -75,7 +75,7 @@ function StatLinha({
         <span className="text-base font-bold text-primary">{total}</span>
         <span className="ml-1 text-xs text-muted-foreground">no total</span>
         <span className="ml-2 text-xs text-muted-foreground">
-          · {media} {unidade}/jogo
+          · {media} {unidade}/partida
         </span>
       </span>
     </li>
@@ -137,20 +137,20 @@ export default function ProfileStatsPanel({ stats }: Props) {
             <Gauge className="h-4 w-4" /> Desempenho
           </h2>
           <p className="text-[11px] text-muted-foreground">
-            Números informados pelo jogador nas peladas recorrentes.
+            Médias por partida informadas pelo jogador nas peladas.
           </p>
         </div>
 
         {temDesempenho ? (
           <>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Tile icon={Trophy} valor={desempenho.medias.pontos} label="Pontos / jogo" />
-              <Tile icon={Handshake} valor={desempenho.medias.assistencias} label="Assistências / jogo" />
-              <Tile icon={Grab} valor={desempenho.medias.rebotes} label="Rebotes / jogo" />
+              <Tile icon={Trophy} valor={desempenho.medias.pontos} label="Pontos / partida" />
+              <Tile icon={Handshake} valor={desempenho.medias.assistencias} label="Assistências / partida" />
+              <Tile icon={Grab} valor={desempenho.medias.rebotes} label="Rebotes / partida" />
               <Tile
                 icon={Trophy}
                 valor={desempenho.melhorJogo?.pontos ?? '—'}
-                label="Pontos no melhor jogo"
+                label="Pontos na melhor partida"
               />
             </div>
 
@@ -189,7 +189,7 @@ export default function ProfileStatsPanel({ stats }: Props) {
             {desempenho.melhorJogo?.data && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Trophy className="h-3.5 w-3.5 text-primary" />
-                Melhor jogo:{' '}
+                Melhor partida:{' '}
                 <span className="font-semibold text-foreground">
                   {desempenho.melhorJogo.pontos} pts
                 </span>{' '}
@@ -212,9 +212,9 @@ export default function ProfileStatsPanel({ stats }: Props) {
           </>
         ) : (
           <div className="rounded-xl border border-dashed border-border/60 bg-muted/20 p-6 text-center text-sm text-muted-foreground">
-            Ainda sem estatísticas de peladas recorrentes. Os números aparecem aqui
-            quando o jogador informa pontos, assistências, rebotes e bolas de 3 nas
-            edições em que jogou.
+            Ainda sem estatísticas de partidas. Os números aparecem aqui quando o
+            jogador informa pontos, assistências, rebotes e bolas de 3 nas partidas
+            em que jogou.
           </div>
         )}
       </section>

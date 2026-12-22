@@ -28,10 +28,10 @@ export function scoreDestaque(t: {
 }
 
 // Jogador rankeado na semana. IMPORTANTE: pontos/assistencias/bolasTres/rebotes
-// são MÉDIAS POR JOGO (1 casa decimal), não a soma da semana — quando a semana
-// tem mais de uma edição, a média normaliza quem jogou mais vezes. `score` é a
-// pontuação de destaque calculada sobre essas médias, e `jogos` é em quantas
-// edições da semana o jogador informou números (contexto da média).
+// são MÉDIAS POR PARTIDA (1 casa decimal), não a soma da semana — a média
+// normaliza quem jogou mais partidas (D4). `score` é a pontuação de destaque
+// calculada sobre essas médias, e `jogos` é em quantas PARTIDAS da semana o
+// jogador informou números (contexto da média).
 export interface RankedPlayer {
   userId: string;
   nome: string | null;
@@ -85,13 +85,14 @@ export async function getWeeklyMvps(seriesId: string): Promise<WeeklyMvpWeek[]> 
     edicoesPorSemana.set(key, (edicoesPorSemana.get(key) ?? 0) + 1);
   });
 
-  // Estatísticas dessas edições (consulta limitada aos ids da janela).
+  // Lançamentos por PARTIDA dessas edições (consulta limitada aos ids da janela).
+  // A média é por partida (D4): cada linha de partida_stats conta como 1 jogo.
   const courtIds = editions.map((e) => e.id);
   const { data: stats } = await supabase
-    .from('player_stats')
+    .from('partida_stats')
     .select('court_id, user_id, pontos, assistencias, bolas_tres, rebotes')
     .in('court_id', courtIds)
-    // Estatísticas anuladas por denúncias não concorrem a MVP.
+    // Partidas anuladas por denúncias não concorrem a MVP.
     .eq('anulada', false);
 
   // Perfis dos jogadores (junta por id — padrão do projeto).

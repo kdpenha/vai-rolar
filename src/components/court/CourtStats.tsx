@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, User, Plus, Pencil, Flag, ShieldAlert } from 'lucide-react';
+import { BarChart3, User, Plus, Pencil, Flag, ShieldAlert, Trophy, Trash2, Lock, LockOpen } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/hooks/use-toast';
 import { Court } from '@/types/court';
 import { Attendance } from '@/types/attendance';
-import { PlayerStatComJogador } from '@/types/playerStats';
-import { getStatsByCourt } from '@/services/supabase/playerStats';
+import { Partida } from '@/types/partida';
+import { PartidaStatComJogador } from '@/types/partidaStats';
+import {
+  getPartidasByCourt,
+  getPartidaStatsByCourt,
+  agregarPelada,
+  createPartida,
+  setPartidaStatus,
+  deletePartida,
+} from '@/services/supabase/partidas';
 import {
   getReportsInfo,
   reportStat,
@@ -16,27 +25,31 @@ import {
   reportKey,
   StatReportInfo,
 } from '@/services/supabase/statReports';
-import StatsForm from '@/components/series/StatsForm';
+import PartidaStatsForm from '@/components/stats/PartidaStatsForm';
 import { peladaEncerrada } from '@/components/StatusBadge';
 
 /*
- * CourtStats — seção de estatísticas de UMA pelada (avulsa ou recorrente),
- * exibida na página do jogo (/jogo/:id). É a versão "por jogo" da aba
- * Estatísticas do recorrente (StatsList):
- *   - cada participante informa os PRÓPRIOS números (pontos/assist/rebotes/3pt),
- *     reusando o mesmo StatsForm;
- *   - a lista mostra o que cada jogador informou (anuladas por último);
- *   - quem participou pode DENUNCIAR números de outro (controle anti-mentira).
+ * CourtStats — seção de estatísticas de UMA pelada (avulsa ou recorrente), na
+ * página do jogo (/jogo/:id). Modelo por PARTIDA (ver
+ * helpful/estatisticas-por-partida.md):
  *
- * "Participou" = tem presença confirmada neste jogo (attendances). A permissão de
- * verdade é a RLS de player_stats/stat_reports; aqui só decidimos quando mostrar
- * os botões. Para pelada avulsa, seriesId é null (ver migration
- * 20261221_stats_avulsas.sql).
+ *   - O dono/admin da pelada (canManage — D3) CRIA cada partida (jogo até X
+ *     pontos, X configurável — D2) e pode encerrá-la/excluí-la.
+ *   - Cada participante lança os PRÓPRIOS números por partida (auto-lançamento,
+ *     D1), escolhendo o time A/B (D8); o teto por time é garantido no banco.
+ *   - A VISÃO PRINCIPAL é a MÉDIA por partida (D4): cestinha/MVP da pelada saem da
+ *     média, não do total (que fica como contexto — "o total infla quem jogou
+ *     mais", D9).
+ *   - DENÚNCIA é por partida (D5): cada lançamento tem botão "Denunciar"; ao
+ *     atingir o limite, aquele lançamento é anulado e sai da média/MVP.
+ *
+ * "Participou" = tem presença confirmada (attendances). A permissão real é a RLS.
  */
 
 interface Props {
   court: Court;
-  attendances: Attendance[]; // confirmados deste jogo (para saber se participei)
+  attendances: Attendance[]; // confirmados deste jogo
+  canManage: boolean;        // dono da pelada ou gerente da série (cria/encerra partidas)
 }
 
 // Célula compacta de um número (mostra "–" quando não informado; risca se anulada).
@@ -51,30 +64,36 @@ function Num({ label, valor, anulada }: { label: string; valor: number | null; a
   );
 }
 
-export default function CourtStats({ court, attendances }: Props) {
+export default function CourtStats({ court, attendances, canManage }: Props) {
   const { user } = useAuth();
 
-  const [lista, setLista] = useState<PlayerStatComJogador[]>([]);
-  // Denúncias por jogador deste jogo: `${court_id}:${user_id}` -> info.
+  const [partidas, setPartidas] = useState<Partida[]>([]);
+  const [stats, setStats] = useState<PartidaStatComJogador[]>([]);
+  // Denúncias por (partida, jogador): `${partida_id}:${user_id}` -> info.
   const [reportsInfo, setReportsInfo] = useState<Map<string, StatReportInfo>>(new Map());
   const [loading, setLoading] = useState(true);
-  const [formOpen, setFormOpen] = useState(false);
+  // Partida cujo formulário "meus números" está aberto.
+  const [formPartida, setFormPartida] = useState<Partida | null>(null);
+  // Alvo (pontos) da próxima partida a criar (D2 — configurável, default 16).
+  const [novoAlvo, setNovoAlvo] = useState('16');
+  const [criando, setCriando] = useState(false);
   // Chave da denúncia em andamento (desabilita o botão enquanto grava).
   const [denunciando, setDenunciando] = useState<string | null>(null);
 
-  // Só quem confirmou presença pode informar/denunciar (espelha a RLS).
+  // Só quem confirmou presença pode lançar/denunciar (espelha a RLS).
   const participei = !!user && attendances.some((a) => a.user_id === user.id);
-  // Depois que a pelada encerra (terminada ou 5h após o início), os números
-  // ficam travados: ninguém lança/edita mais (regra combinada com o autor).
+  // Depois que a pelada encerra, trava: ninguém cria partida nem lança/edita.
   const encerrada = peladaEncerrada(court);
 
   const carregar = async () => {
     setLoading(true);
-    const [stats, reports] = await Promise.all([
-      getStatsByCourt(court.id),
-      getReportsInfo([court.id], user?.id),
+    const [ps, st] = await Promise.all([
+      getPartidasByCourt(court.id),
+      getPartidaStatsByCourt(court.id),
     ]);
-    setLista(stats);
+    const reports = await getReportsInfo(ps.map((p) => p.id), court.id, user?.id);
+    setPartidas(ps);
+    setStats(st);
     setReportsInfo(reports);
     setLoading(false);
   };
@@ -84,22 +103,79 @@ export default function CourtStats({ court, attendances }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [court.id, user?.id]);
 
-  // Minha estatística (p/ pré-preencher o form e trocar o rótulo do botão).
-  const minhaAtual = useMemo(
-    () => lista.find((s) => s.user_id === user?.id) ?? null,
-    [lista, user?.id],
-  );
-  const jaInformei = !!minhaAtual;
-  const minhaAnulada = !!minhaAtual?.anulada;
+  // Lançamentos agrupados por partida.
+  const statsPorPartida = useMemo(() => {
+    const m = new Map<string, PartidaStatComJogador[]>();
+    stats.forEach((s) => {
+      const lista = m.get(s.partida_id) ?? [];
+      lista.push(s);
+      m.set(s.partida_id, lista);
+    });
+    // Dentro de cada partida: válidas primeiro, depois por pontos desc.
+    m.forEach((lista) =>
+      lista.sort((a, b) => {
+        if (a.anulada !== b.anulada) return a.anulada ? 1 : -1;
+        return (b.pontos ?? -1) - (a.pontos ?? -1);
+      }),
+    );
+    return m;
+  }, [stats]);
 
-  // Denuncia (ou retira a denúncia) da estatística de outro jogador.
-  const alternarDenuncia = async (targetUserId: string) => {
+  // Agregado da pelada por MÉDIA (visão principal / MVP da pelada).
+  const agregado = useMemo(() => agregarPelada(stats), [stats]);
+  const mvpUserId = agregado[0]?.userId ?? null;
+
+  // Meu lançamento numa partida (para pré-preencher o form e rotular o botão).
+  const meuStat = (partidaId: string) =>
+    statsPorPartida.get(partidaId)?.find((s) => s.user_id === user?.id) ?? null;
+
+  const criarPartida = async () => {
     if (!user) return;
-    const k = reportKey(court.id, targetUserId);
+    const alvo = Math.max(1, Math.min(200, Math.floor(Number(novoAlvo) || 16)));
+    setCriando(true);
+    const { error } = await createPartida({
+      courtId: court.id,
+      seriesId: court.series_id ?? null,
+      createdBy: user.id,
+      pontoAlvo: alvo,
+    });
+    setCriando(false);
+    if (error) {
+      toast({ title: 'Erro ao criar partida', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: 'Partida criada!' });
+    carregar();
+  };
+
+  const alternarStatusPartida = async (p: Partida) => {
+    const novo = p.status === 'encerrada' ? 'em_andamento' : 'encerrada';
+    const { error } = await setPartidaStatus(p.id, novo);
+    if (error) {
+      toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+      return;
+    }
+    carregar();
+  };
+
+  const excluirPartida = async (p: Partida) => {
+    const { error } = await deletePartida(p.id);
+    if (error) {
+      toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: `Partida ${p.numero} excluída` });
+    carregar();
+  };
+
+  // Denuncia (ou retira a denúncia) do lançamento de outro jogador numa partida.
+  const alternarDenuncia = async (partidaId: string, targetUserId: string) => {
+    if (!user) return;
+    const k = reportKey(partidaId, targetUserId);
     const jaDenunciei = reportsInfo.get(k)?.denuncieiEu ?? false;
     setDenunciando(k);
     const acao = jaDenunciei ? unreportStat : reportStat;
-    const { error } = await acao({ courtId: court.id, targetUserId, reporterId: user.id });
+    const { error } = await acao({ partidaId, courtId: court.id, targetUserId, reporterId: user.id });
     setDenunciando(null);
     if (error) {
       toast({ title: 'Erro', description: error.message, variant: 'destructive' });
@@ -110,143 +186,250 @@ export default function CourtStats({ court, attendances }: Props) {
   };
 
   return (
-    <section className="space-y-3">
+    <section id="estatisticas" className="scroll-mt-20 space-y-3">
       <h2 className="flex items-center gap-2 text-lg font-semibold">
         <BarChart3 className="h-5 w-5 text-primary" /> Estatísticas
       </h2>
       <p className="text-sm text-muted-foreground">
-        Cada jogador informa os próprios números desta pelada (pontos, assistências, rebotes e bolas de 3).
+        A pelada é dividida em <strong>partidas</strong>. Cada jogador informa seus números por partida
+        (pontos, assistências, rebotes e bolas de 3). A exibição é pela <strong>média por partida</strong> —
+        o total fica como contexto.
       </p>
 
-      {/* Ação: informar/editar meus números — só quem confirmou presença e
-          ENQUANTO a pelada ainda rola. Depois de encerrada trava (ver `encerrada`). */}
-      {participei && !encerrada &&
-        (minhaAnulada ? (
-          <span className="inline-flex items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-[11px] font-semibold text-destructive">
-            <ShieldAlert className="h-3.5 w-3.5" />
-            Sua estatística foi anulada
-          </span>
-        ) : (
-          <Button variant="outline" size="sm" onClick={() => setFormOpen(true)}>
-            {jaInformei ? (
-              <>
-                <Pencil className="mr-1 h-4 w-4" /> Editar meus números
-              </>
-            ) : (
-              <>
-                <Plus className="mr-1 h-4 w-4" /> Informar meus números
-              </>
-            )}
+      {/* Gestão de partidas (só dono/admin, enquanto a pelada não encerrou). */}
+      {canManage && !encerrada && (
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-border/40 bg-muted/30 p-2.5">
+          <label className="space-y-1">
+            <span className="block text-[11px] font-medium text-muted-foreground">Jogo até (pontos)</span>
+            <Input
+              type="number"
+              min={1}
+              max={200}
+              inputMode="numeric"
+              value={novoAlvo}
+              onChange={(e) => setNovoAlvo(e.target.value)}
+              className="h-9 w-24 text-center"
+            />
+          </label>
+          <Button size="sm" disabled={criando} onClick={criarPartida}>
+            <Plus className="mr-1 h-4 w-4" /> Nova partida
           </Button>
-        ))}
-
-      {/* Pelada encerrada: deixa claro que os números não mudam mais. */}
-      {participei && encerrada && (
-        <p className="text-xs text-muted-foreground">
-          Pelada encerrada — os números ficam travados.
-        </p>
+        </div>
       )}
 
-      {/* Lista de estatísticas informadas. */}
+      {/* Pelada encerrada: números travados. */}
+      {encerrada && (
+        <p className="text-xs text-muted-foreground">Pelada encerrada — os números ficam travados.</p>
+      )}
+
       {loading ? (
         <div className="space-y-2">
           {[1, 2].map((i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-xl" />
+            <Skeleton key={i} className="h-16 w-full rounded-xl" />
           ))}
         </div>
-      ) : lista.length === 0 ? (
+      ) : partidas.length === 0 ? (
         <p className="py-4 text-center text-xs text-muted-foreground">
-          {participei
-            ? 'Ninguém informou estatísticas ainda. Seja o primeiro!'
-            : 'Ninguém informou estatísticas desta pelada ainda.'}
+          {canManage
+            ? 'Nenhuma partida ainda. Crie a primeira partida para o pessoal lançar os números.'
+            : 'As partidas ainda não foram criadas pelo organizador.'}
         </p>
       ) : (
-        <ul className="space-y-1.5">
-          {lista.map((s) => {
-            const k = reportKey(court.id, s.user_id);
-            const info = reportsInfo.get(k);
-            const denuncias = info?.denuncias ?? 0;
-            const limite = info?.limite ?? 0;
-            const denuncieiEu = info?.denuncieiEu ?? false;
-            const anulada = s.anulada; // flag autoritativa do banco
-            const souEu = s.user_id === user?.id;
-            // Posso denunciar: logado, participei e não é a minha estatística.
-            const podeDenunciar = !!user && participei && !souEu;
+        <>
+          {/* MÉDIA DA PELADA — a visão principal (cestinha/MVP por média). */}
+          {agregado.length > 0 && (
+            <div className="space-y-1.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                Média por partida na pelada
+              </h3>
+              <ul className="space-y-1.5">
+                {agregado.map((a) => {
+                  const ehMvp = a.userId === mvpUserId;
+                  return (
+                    <li
+                      key={a.userId}
+                      className={`rounded-lg border p-2 ${
+                        ehMvp ? 'border-primary/40 bg-primary/5' : 'border-border/40 bg-muted/30'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <Link
+                          to={`/jogador/${a.userId}`}
+                          className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80"
+                        >
+                          <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-primary/10">
+                            {a.foto ? (
+                              <img src={a.foto} alt="Foto de perfil" className="h-full w-full object-cover" />
+                            ) : (
+                              <User className="h-8 w-8 p-2 text-primary" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1 truncate text-sm">
+                              {ehMvp && <Trophy className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                              {a.nome || 'Usuário'}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground">
+                              {a.partidasJogadas} partida{a.partidasJogadas !== 1 ? 's' : ''} • total{' '}
+                              {a.total.pontos} pts
+                            </span>
+                          </div>
+                        </Link>
+                        <div className="flex shrink-0 items-center gap-2.5">
+                          <Num label="PTS" valor={a.media.pontos} />
+                          <Num label="AST" valor={a.media.assistencias} />
+                          <Num label="REB" valor={a.media.rebotes} />
+                          <Num label="3PT" valor={a.media.bolasTres} />
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-[10px] text-muted-foreground">Números acima = média por partida.</p>
+            </div>
+          )}
 
-            return (
-              <li
-                key={s.id}
-                className={`rounded-lg border p-2 ${
-                  anulada ? 'border-destructive/40 bg-destructive/5' : 'border-border/40 bg-muted/30'
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  {/* Avatar/nome levam ao perfil público do jogador */}
-                  <Link
-                    to={`/jogador/${s.user_id}`}
-                    className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80"
-                  >
-                    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-primary/10">
-                      {s.jogadorFoto ? (
-                        <img src={s.jogadorFoto} alt="Foto de perfil" className="h-full w-full object-cover" />
-                      ) : (
-                        <User className="h-8 w-8 p-2 text-primary" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">{s.jogadorNome || 'Usuário'}</span>
-                      {anulada && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-destructive">
-                          <ShieldAlert className="h-3 w-3" /> Anulada por denúncias
+          {/* PARTIDAS — cada uma com seus lançamentos (números crus + denúncia). */}
+          <div className="space-y-3 pt-1">
+            {partidas.map((p) => {
+              const lista = statsPorPartida.get(p.id) ?? [];
+              const meu = meuStat(p.id);
+              const minhaAnulada = !!meu?.anulada;
+              return (
+                <div key={p.id} className="rounded-lg border border-border/40">
+                  {/* Cabeçalho da partida */}
+                  <div className="flex items-center justify-between gap-2 border-b border-border/40 px-2.5 py-1.5">
+                    <span className="flex items-center gap-1.5 text-sm font-semibold">
+                      Partida {p.numero}
+                      <span className="text-[10px] font-normal text-muted-foreground">até {p.ponto_alvo}</span>
+                      {p.status === 'encerrada' && (
+                        <span className="rounded border border-border/50 bg-muted px-1 text-[9px] font-semibold uppercase text-muted-foreground">
+                          encerrada
                         </span>
                       )}
-                    </div>
-                  </Link>
-                  <div className="flex shrink-0 items-center gap-2.5">
-                    <Num label="PTS" valor={s.pontos} anulada={anulada} />
-                    <Num label="AST" valor={s.assistencias} anulada={anulada} />
-                    <Num label="REB" valor={s.rebotes} anulada={anulada} />
-                    <Num label="3PT" valor={s.bolas_tres} anulada={anulada} />
-                  </div>
-                </div>
-
-                {/* Linha de denúncia: contagem + ação (só quando faz sentido) */}
-                {(podeDenunciar || denuncias > 0) && (
-                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/40 pt-2">
-                    <span className="text-[11px] text-muted-foreground">
-                      {denuncias > 0
-                        ? `${denuncias} de ${limite} denúncia${limite !== 1 ? 's' : ''} para anular`
-                        : 'Números suspeitos?'}
                     </span>
-                    {podeDenunciar && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={`h-7 px-2 text-[11px] ${denuncieiEu ? 'text-destructive' : 'text-muted-foreground'}`}
-                        disabled={denunciando === k || (anulada && !denuncieiEu)}
-                        onClick={() => alternarDenuncia(s.user_id)}
-                      >
-                        <Flag className={`mr-1 h-3.5 w-3.5 ${denuncieiEu ? 'fill-destructive' : ''}`} />
-                        {denuncieiEu ? 'Retirar denúncia' : 'Denunciar'}
-                      </Button>
-                    )}
+                    <div className="flex items-center gap-1">
+                      {/* Lançar/editar meus números — confirmado e pelada não encerrada. */}
+                      {participei && !encerrada &&
+                        (minhaAnulada ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-destructive">
+                            <ShieldAlert className="h-3.5 w-3.5" /> anulada
+                          </span>
+                        ) : (
+                          <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px]"
+                            onClick={() => setFormPartida(p)}>
+                            {meu ? <Pencil className="mr-1 h-3.5 w-3.5" /> : <Plus className="mr-1 h-3.5 w-3.5" />}
+                            {meu ? 'Editar' : 'Lançar'}
+                          </Button>
+                        ))}
+                      {/* Gestão (dono/admin): encerrar/reabrir e excluir. */}
+                      {canManage && !encerrada && (
+                        <>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground"
+                            title={p.status === 'encerrada' ? 'Reabrir partida' : 'Encerrar partida'}
+                            onClick={() => alternarStatusPartida(p)}>
+                            {p.status === 'encerrada' ? <LockOpen className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive"
+                            title="Excluir partida" onClick={() => excluirPartida(p)}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+
+                  {/* Lançamentos da partida */}
+                  {lista.length === 0 ? (
+                    <p className="px-2.5 py-3 text-center text-[11px] text-muted-foreground">
+                      Ninguém lançou números nesta partida ainda.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-border/40">
+                      {lista.map((s) => {
+                        const k = reportKey(p.id, s.user_id);
+                        const info = reportsInfo.get(k);
+                        const denuncias = info?.denuncias ?? 0;
+                        const limite = info?.limite ?? 0;
+                        const denuncieiEu = info?.denuncieiEu ?? false;
+                        const anulada = s.anulada;
+                        const souEu = s.user_id === user?.id;
+                        const podeDenunciar = !!user && participei && !souEu;
+                        return (
+                          <li key={s.id} className={`p-2 ${anulada ? 'bg-destructive/5' : ''}`}>
+                            <div className="flex items-center gap-3">
+                              <Link to={`/jogador/${s.user_id}`}
+                                className="flex min-w-0 flex-1 items-center gap-2.5 transition-opacity hover:opacity-80">
+                                <div className="h-7 w-7 shrink-0 overflow-hidden rounded-full bg-primary/10">
+                                  {s.jogadorFoto ? (
+                                    <img src={s.jogadorFoto} alt="Foto de perfil" className="h-full w-full object-cover" />
+                                  ) : (
+                                    <User className="h-7 w-7 p-1.5 text-primary" />
+                                  )}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <span className="flex items-center gap-1 truncate text-[13px]">
+                                    {s.jogadorNome || 'Usuário'}
+                                    {s.lado && (
+                                      <span className="rounded border border-primary/40 bg-primary/15 px-1 text-[9px] font-semibold text-primary">
+                                        Time {s.lado}
+                                      </span>
+                                    )}
+                                  </span>
+                                  {anulada && (
+                                    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase text-destructive">
+                                      <ShieldAlert className="h-3 w-3" /> anulada
+                                    </span>
+                                  )}
+                                </div>
+                              </Link>
+                              <div className="flex shrink-0 items-center gap-2.5">
+                                <Num label="PTS" valor={s.pontos} anulada={anulada} />
+                                <Num label="AST" valor={s.assistencias} anulada={anulada} />
+                                <Num label="REB" valor={s.rebotes} anulada={anulada} />
+                                <Num label="3PT" valor={s.bolas_tres} anulada={anulada} />
+                              </div>
+                            </div>
+                            {(podeDenunciar || denuncias > 0) && (
+                              <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border/40 pt-1.5">
+                                <span className="text-[11px] text-muted-foreground">
+                                  {denuncias > 0
+                                    ? `${denuncias} de ${limite} denúncia${limite !== 1 ? 's' : ''} para anular`
+                                    : 'Números suspeitos?'}
+                                </span>
+                                {podeDenunciar && (
+                                  <Button variant="ghost" size="sm"
+                                    className={`h-7 px-2 text-[11px] ${denuncieiEu ? 'text-destructive' : 'text-muted-foreground'}`}
+                                    disabled={denunciando === k || (anulada && !denuncieiEu)}
+                                    onClick={() => alternarDenuncia(p.id, s.user_id)}>
+                                    <Flag className={`mr-1 h-3.5 w-3.5 ${denuncieiEu ? 'fill-destructive' : ''}`} />
+                                    {denuncieiEu ? 'Retirar' : 'Denunciar'}
+                                  </Button>
+                                )}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
       )}
 
-      {/* Formulário "meus números" (só do próprio jogador). seriesId é null em
-          pelada avulsa — a RLS aceita (ver migration 20261221_stats_avulsas.sql). */}
-      {formOpen && (
-        <StatsForm
-          open={formOpen}
-          onOpenChange={setFormOpen}
-          court={court}
+      {/* Formulário "meus números" de uma partida. */}
+      {formPartida && (
+        <PartidaStatsForm
+          key={formPartida.id}
+          open
+          onOpenChange={(o) => !o && setFormPartida(null)}
+          partida={formPartida}
           seriesId={court.series_id ?? null}
-          atual={minhaAtual}
+          atual={meuStat(formPartida.id)}
           onDone={carregar}
         />
       )}

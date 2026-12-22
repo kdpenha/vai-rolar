@@ -15,8 +15,11 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
 
             {/* flex-1 + min-h-0 permitem que a lista encolha e role dentro do modal. */}
             <ul className="text-sm space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
-              <li>• Agora dá para <strong>gerar um resumo da pelada para compartilhar</strong> no story: escolha uma <strong>foto</strong> de fundo e a arte sai com <strong>seus números</strong> (pontos, assistências, rebotes e bolas de 3) — toque em <strong>Gerar resumo</strong> na pelada encerrada ou na aba de estatísticas do recorrente</li>
-              <li>• Os <strong>números agora só podem ser lançados/editados enquanto a pelada rola</strong>: quando ela encerra (ao terminar ou 5h depois do início), eles <strong>travam</strong> e aí sim libera o resumo para compartilhar</li>
+              <li>• As estatísticas agora são <strong>por partida</strong>! A pelada vira várias partidas (jogo até X pontos) e cada um lança seus números em cada uma — o organizador cria as partidas e você escolhe seu time (A/B)</li>
+              <li>• Pra ser justo com quem joga mais tempo, cestinha, <strong>MVP</strong> e rankings passaram a ser pela <strong>média por partida</strong> (o total continua aparecendo como contexto)</li>
+              <li>• O <strong>placar tem teto</strong>: a soma dos pontos do seu time numa partida não pode passar do alvo (ex.: 16)</li>
+              <li>• Denúncia de número falso agora é <strong>por partida</strong> — some só o lançamento daquela partida</li>
+              <li>• Tocar no card de uma pelada <strong>rolando agora</strong> leva <strong>direto para as estatísticas</strong> dela</li>
             </ul>
 
             {/* shrink-0: o botão fica sempre visível na base, fora da área que rola. */}

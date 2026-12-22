@@ -8,6 +8,8 @@ import { Calendar, Users, ChevronRight, Repeat } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { getUserHistory } from '@/services/supabase/history';
 import NivelBadge from './NivelBadge';
+import ShareActivityButton from '@/components/activityart/ShareActivityButton';
+import { peladaEncerrada } from '@/components/StatusBadge';
 import { Nivel } from '@/types/level';
 
 interface Court {
@@ -20,6 +22,10 @@ interface Court {
   // preenchido, o card leva à tela da pelada (/recorrente/:seriesId); se for
   // avulsa (null), não há tela de detalhe e o card não é clicável.
   series_id: string | null;
+  // Campos p/ decidir se a pelada já encerrou (libera o resumo) — mesma regra
+  // do resto do app (peladaEncerrada: terminada OU 5h após o início).
+  status: string;
+  started_at: string | null;
 }
 
 export default function HistoryList() {
@@ -43,6 +49,8 @@ export default function HistoryList() {
             nivel: a.court.nivel as Nivel,
             count: 1,
             series_id: a.court.series_id ?? null,
+            status: a.court.status,
+            started_at: a.court.started_at ?? null,
           }))
           // Garante a ordem no cliente: mais recentes primeiro, mais antigas no
           // fim (não depender só da ordenação por tabela referenciada do Supabase).
@@ -86,6 +94,10 @@ export default function HistoryList() {
         const isSerie = !!court.series_id;
         const abrir = () =>
           navigate(isSerie ? `/recorrente/${court.series_id}` : `/jogo/${court.id}`);
+        // Resumo para compartilhar: só depois que a pelada encerra (mesma regra
+        // das 5h do resto do app). No histórico são peladas passadas, então em
+        // geral já estão encerradas (a mais recente é a "última pelada").
+        const encerrada = peladaEncerrada(court);
 
         return (
           <Card
@@ -128,6 +140,18 @@ export default function HistoryList() {
                 <span>{court.count}</span>
               </div>
             </CardContent>
+
+            {/* Gerar resumo desta pelada para compartilhar (só quando encerrada).
+                stopPropagation para o clique no botão não disparar a navegação do card. */}
+            {encerrada && (
+              <div
+                className="px-6 pb-4"
+                onClick={(e) => e.stopPropagation()}
+                role="presentation"
+              >
+                <ShareActivityButton courtId={court.id} variant="outline" size="sm" />
+              </div>
+            )}
           </Card>
         );
       })}

@@ -89,12 +89,12 @@ export async function getProfileStats(userId: string): Promise<ProfileStats> {
   const [{ data: courts }, { data: stats }, { count: anuladas }] = await Promise.all([
     supabase.from('courts').select('id, data_hora, nivel, series_id').in('id', courtIds),
     supabase
-      .from('player_stats')
+      .from('partida_stats')
       .select('court_id, pontos, assistencias, bolas_tres, rebotes')
       .eq('user_id', userId)
       .eq('anulada', false),
     supabase
-      .from('player_stats')
+      .from('partida_stats')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
       .eq('anulada', true),

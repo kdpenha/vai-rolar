@@ -27,14 +27,14 @@ export interface PresencaRank {
 }
 
 // Item de um ranking de estatística (um por jogador).
-// `valor` é o total da estatística daquele ranking específico; `edicoes` é em
-// quantas edições o jogador informou números (para contexto no card).
+// `valor` é a MÉDIA POR PARTIDA daquele ranking (D4); `partidas` é em quantas
+// partidas o jogador informou números (contexto/denominador da média).
 export interface StatRankItem {
   userId: string;
   nome: string | null;
   foto: string | null;
   valor: number;
-  edicoes: number;
+  partidas: number;
 }
 
 // Agrupa os quatro rankings de desempenho, cada um já cortado no top 3.
@@ -87,10 +87,10 @@ export async function getSeriesStats(seriesId: string): Promise<SeriesStats> {
   const [{ data: atts }, { data: stats }] = await Promise.all([
     supabase.from('attendances').select('user_id').in('court_id', courtIds),
     supabase
-      .from('player_stats')
+      .from('partida_stats')
       .select('user_id, pontos, assistencias, bolas_tres, rebotes')
       .in('court_id', courtIds)
-      // Estatísticas anuladas por denúncias não entram nos rankings.
+      // Partidas anuladas por denúncias não entram nos rankings.
       .eq('anulada', false),
   ]);
 
@@ -104,16 +104,16 @@ export async function getSeriesStats(seriesId: string): Promise<SeriesStats> {
   const mediaConfirmados = Math.round((totalPresencas / edicoesRealizadas) * 10) / 10;
   const jogadoresDistintos = presencasPorUser.size;
 
-  // Totais de desempenho por jogador.
-  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; edicoes: number };
+  // Totais de desempenho por jogador + nº de PARTIDAS (para a média — D4).
+  type Tot = { pontos: number; assistencias: number; bolasTres: number; rebotes: number; partidas: number };
   const totPorUser = new Map<string, Tot>();
   (stats ?? []).forEach((s) => {
-    const cur = totPorUser.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, edicoes: 0 };
+    const cur = totPorUser.get(s.user_id) ?? { pontos: 0, assistencias: 0, bolasTres: 0, rebotes: 0, partidas: 0 };
     cur.pontos += s.pontos ?? 0;
     cur.assistencias += s.assistencias ?? 0;
     cur.bolasTres += s.bolas_tres ?? 0;
     cur.rebotes += s.rebotes ?? 0;
-    cur.edicoes += 1;
+    cur.partidas += 1;
     totPorUser.set(s.user_id, cur);
   });
 
@@ -133,17 +133,17 @@ export async function getSeriesStats(seriesId: string): Promise<SeriesStats> {
     }))
     .sort((a, b) => b.presencas - a.presencas);
 
-  // Monta um ranking de uma estatística específica: pega o total de cada
-  // jogador, descarta quem zerou naquela estatística, ordena do maior para o
-  // menor e corta no top RANK_LIMITE.
-  function montarRanking(getValor: (t: Tot) => number): StatRankItem[] {
+  // Monta um ranking de uma estatística específica pela MÉDIA POR PARTIDA (D4):
+  // soma do jogador ÷ nº de partidas dele (1 casa decimal), descarta quem zerou,
+  // ordena do maior para o menor e corta no top RANK_LIMITE.
+  function montarRanking(getTotal: (t: Tot) => number): StatRankItem[] {
     return [...totPorUser.entries()]
       .map(([userId, t]) => ({
         userId,
         nome: perfil.get(userId)?.nome ?? null,
         foto: perfil.get(userId)?.foto ?? null,
-        valor: getValor(t),
-        edicoes: t.edicoes,
+        valor: t.partidas ? Math.round((getTotal(t) / t.partidas) * 10) / 10 : 0,
+        partidas: t.partidas,
       }))
       .filter((item) => item.valor > 0)
       .sort((a, b) => b.valor - a.valor)
