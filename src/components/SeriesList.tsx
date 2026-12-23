@@ -223,17 +223,17 @@ export default function SeriesList() {
                     </>
                   )}
                 </Button>
-                {/* Gerenciar co-administradores: só o dono da série */}
-                {isOwner && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={busyId === s.id}
-                    onClick={() => setAdminsTarget(s)}
-                  >
-                    <ShieldCheck className="h-4 w-4 mr-1" /> Administradores
-                  </Button>
-                )}
+                {/* Gerenciar co-administradores: qualquer GERENTE (dono ou
+                    co-admin) pode ABRIR e ADICIONAR novos admins. Remover outros
+                    segue restrito ao dono (tratado dentro do diálogo/RLS). */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busyId === s.id}
+                  onClick={() => setAdminsTarget(s)}
+                >
+                  <ShieldCheck className="h-4 w-4 mr-1" /> Administradores
+                </Button>
                 {/* Excluir: exclusivo do dono (co-admin não pode apagar a série) */}
                 {isOwner && (
                   <Button
@@ -268,7 +268,9 @@ export default function SeriesList() {
           key={adminsTarget.id}
           seriesId={adminsTarget.id}
           seriesName={adminsTarget.nome_local}
-          ownerId={user.id}
+          currentUserId={user.id}
+          ownerId={adminsTarget.criado_por}
+          isOwner={adminsTarget.criado_por === user.id}
           open
           onOpenChange={(o) => !o && setAdminsTarget(null)}
         />

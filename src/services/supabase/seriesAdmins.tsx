@@ -4,9 +4,13 @@ import { SeriesAdmin, SeriesAdminComPerfil } from '@/types/seriesAdmin';
 /*
  * Camada de acesso a dados dos CO-ADMINISTRADORES de peladas recorrentes.
  *
- * Regras (só amigos viram admin; só o dono adiciona/remove; admin não exclui a
- * série) são garantidas pela RLS no backend — ver migration
- * 20261216_series_admins.sql. Aqui ficam só as queries.
+ * Regras garantidas pela RLS no backend (só amigos viram admin; admin não exclui
+ * a série):
+ *   - ADICIONAR co-admin: qualquer GERENTE (dono OU co-admin) pode, adicionando
+ *     um amigo seu — ver migration 20261223_series_admins_gerente_adiciona.sql
+ *     (antes era só o dono: 20261216_series_admins.sql).
+ *   - REMOVER co-admin: o DONO (tira qualquer um) ou o próprio admin (sair).
+ * Aqui ficam só as queries.
  */
 
 /*
@@ -68,8 +72,9 @@ export async function getMyAdminSeriesIds(userId: string): Promise<string[]> {
 }
 
 /*
- * Adiciona um amigo como co-admin da série. `addedBy` é o dono (a RLS exige que
- * seja o dono e que `userId` seja um amigo aceito). Se a RLS barrar, retorna erro.
+ * Adiciona um amigo como co-admin da série. `addedBy` é quem está adicionando (o
+ * usuário logado). A RLS exige que ele seja GERENTE da série (dono ou co-admin) e
+ * que `userId` seja um amigo aceito dele. Se a RLS barrar, retorna erro.
  */
 export async function addSeriesAdmin(seriesId: string, userId: string, addedBy: string) {
   return supabase
@@ -78,8 +83,9 @@ export async function addSeriesAdmin(seriesId: string, userId: string, addedBy: 
 }
 
 /*
- * Remove um co-admin da série (por série + usuário). A RLS garante que só o dono
- * (ou o próprio admin saindo) consegue.
+ * Remove um co-admin da série (por série + usuário). A RLS garante que só o DONO
+ * (tira qualquer um) ou o PRÓPRIO admin (saindo) consegue — adicionar é de
+ * qualquer gerente, mas remover segue restrito ao dono / ao próprio.
  */
 export async function removeSeriesAdmin(seriesId: string, userId: string) {
   return supabase

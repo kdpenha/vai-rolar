@@ -10,26 +10,39 @@ import { getFriendOverview } from '@/services/supabase/friends';
 import { getSeriesAdmins, addSeriesAdmin, removeSeriesAdmin } from '@/services/supabase/seriesAdmins';
 
 /*
- * SeriesAdminsDialog — o DONO de uma pelada recorrente gerencia os
- * co-administradores da série.
+ * SeriesAdminsDialog — gerencia os co-administradores de uma pelada recorrente.
  *
- * - Lista os admins atuais (com botão de remover).
- * - Lista os AMIGOS que ainda não são admin (com botão de adicionar) — só amigos
- *   podem virar admin (a RLS também exige amizade aceita).
+ * Aberto por qualquer GERENTE da série (dono OU co-admin), pois "admin de pelada
+ * também pode definir novos admins":
+ * - Lista os admins atuais. REMOVER segue restrito pela RLS: o DONO remove
+ *   qualquer um; um co-admin só pode remover a si mesmo (sair). Por isso o botão
+ *   de remover só aparece para quem a ação vai valer.
+ * - Lista os AMIGOS de quem abriu o diálogo que ainda não são admin (com botão de
+ *   adicionar) — só amigos podem virar admin (a RLS exige amizade aceita de quem
+ *   adiciona). O dono é omitido da lista (já é gerente, não vira co-admin).
  *
- * Co-admin faz tudo na série menos EXCLUÍ-la (regra garantida na RLS). Este
- * diálogo só é aberto para o dono (ver SeriesList).
+ * Co-admin faz tudo na série menos EXCLUÍ-la (regra garantida na RLS).
  */
 
 interface Props {
   seriesId: string;
   seriesName: string;
-  ownerId: string; // o dono (usuário logado que abriu o diálogo)
+  currentUserId: string; // usuário logado que abriu o diálogo (quem adiciona/sai)
+  ownerId: string;       // dono real da série (court_series.criado_por)
+  isOwner: boolean;      // currentUserId === ownerId (define quem pode remover outros)
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export default function SeriesAdminsDialog({ seriesId, seriesName, ownerId, open, onOpenChange }: Props) {
+export default function SeriesAdminsDialog({
+  seriesId,
+  seriesName,
+  currentUserId,
+  ownerId,
+  isOwner,
+  open,
+  onOpenChange,
+}: Props) {
   const [admins, setAdmins] = useState<SeriesAdminComPerfil[]>([]);
   const [friends, setFriends] = useState<UserLite[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,7 +53,7 @@ export default function SeriesAdminsDialog({ seriesId, seriesName, ownerId, open
     setLoading(true);
     const [adminsData, overview] = await Promise.all([
       getSeriesAdmins(seriesId),
-      getFriendOverview(ownerId),
+      getFriendOverview(currentUserId),
     ]);
     setAdmins(adminsData);
     setFriends(overview.friends.map((f) => f.user));
@@ -54,7 +67,7 @@ export default function SeriesAdminsDialog({ seriesId, seriesName, ownerId, open
 
   const adicionar = async (userId: string) => {
     setBusyId(userId);
-    const { error } = await addSeriesAdmin(seriesId, userId, ownerId);
+    const { error } = await addSeriesAdmin(seriesId, userId, currentUserId);
     setBusyId(null);
     if (error) {
       toast({ title: 'Não deu para adicionar', description: error.message, variant: 'destructive' });
@@ -76,9 +89,10 @@ export default function SeriesAdminsDialog({ seriesId, seriesName, ownerId, open
     carregar();
   };
 
-  // Amigos que ainda não são admin (candidatos a adicionar).
+  // Amigos que ainda não são admin (candidatos a adicionar). O dono fica de fora:
+  // ele já é gerente pela coluna criado_por, não faz sentido virar co-admin.
   const adminIds = new Set(admins.map((a) => a.userId));
-  const candidatos = friends.filter((f) => !adminIds.has(f.id));
+  const candidatos = friends.filter((f) => !adminIds.has(f.id) && f.id !== ownerId);
 
   // Avatar redondo reutilizado nas duas listas.
   const Avatar = ({ foto, nome }: { foto: string | null; nome: string | null }) => (
@@ -124,28 +138,37 @@ export default function SeriesAdminsDialog({ seriesId, seriesName, ownerId, open
                   </p>
                 ) : (
                   <ul className="space-y-2">
-                    {admins.map((a) => (
+                    {admins.map((a) => {
+                      // Remover vale pela RLS para: o DONO (tira qualquer um) ou o
+                      // próprio admin (sair). Para um co-admin olhando OUTRO admin,
+                      // o botão não aparece (a RLS barraria mesmo).
+                      const euMesmo = a.userId === currentUserId;
+                      const podeRemover = isOwner || euMesmo;
+                      return (
                       <li key={a.id} className="flex items-center gap-3 rounded-lg border border-border/50 bg-card p-2">
                         <Avatar foto={a.photoUrl} nome={a.nome} />
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">
                           {a.nome || 'Jogador'}
                         </span>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="shrink-0 text-destructive"
-                          disabled={busyId === a.userId}
-                          onClick={() => remover(a.userId)}
-                        >
-                          {busyId === a.userId ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <UserMinus className="h-4 w-4" />
-                          )}
-                          <span className="ml-1.5">Remover</span>
-                        </Button>
+                        {podeRemover && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="shrink-0 text-destructive"
+                            disabled={busyId === a.userId}
+                            onClick={() => remover(a.userId)}
+                          >
+                            {busyId === a.userId ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <UserMinus className="h-4 w-4" />
+                            )}
+                            <span className="ml-1.5">{euMesmo ? 'Sair' : 'Remover'}</span>
+                          </Button>
+                        )}
                       </li>
-                    ))}
+                      );
+                    })}
                   </ul>
                 )}
               </div>
