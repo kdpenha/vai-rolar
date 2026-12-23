@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Mapa do site para os buscadores (Google, Bing). Lista apenas as páginas
+  públicas e estáveis que vale a pena indexar — a home e o contato. Páginas de
+  login (/auth, /reset-password) e páginas dinâmicas/privadas (/jogo/:id,
+  /perfil, /amigos, /conta) ficam de fora de propósito.
+
+  Ao criar/renomear uma página pública, adicione-a aqui e atualize <lastmod>.
+  O sitemap é enviado ao Google Search Console e referenciado no robots.txt.
+-->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://vairolar.date/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://vairolar.date/contato</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+</urlset>

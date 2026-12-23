@@ -44,6 +44,13 @@ export interface JogadorPeladaAgg {
   partidasJogadas: number; // partidas (válidas) em que o jogador informou números
   total: { pontos: number; assistencias: number; rebotes: number; bolasTres: number; roubos: number; tocos: number };
   media: { pontos: number; assistencias: number; rebotes: number; bolasTres: number; roubos: number; tocos: number };
-  // Pontuação de destaque calculada SOBRE AS MÉDIAS (base do MVP da pelada — D9).
+  // Pontuação de destaque calculada SOBRE AS MÉDIAS (base do MVP da pelada — D9),
+  // JÁ COM a penalidade de votos (fominha/joga sujo) aplicada — é o número que
+  // ordena o ranking/MVP.
   score: number;
+  // Score de destaque ANTES da penalidade (contexto/transparência).
+  scoreBruto: number;
+  // Fração de perda de MVP por votos de fominha/joga sujo (0 se ninguém votou);
+  // score = scoreBruto * (1 - penalidade).
+  penalidade: number;
 }

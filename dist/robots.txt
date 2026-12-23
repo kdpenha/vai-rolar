@@ -12,3 +12,6 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+# Mapa do site: ajuda os buscadores a descobrir as páginas públicas.
+Sitemap: https://vairolar.date/sitemap.xml

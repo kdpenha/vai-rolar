@@ -15,6 +15,7 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
 
             {/* flex-1 + min-h-0 permitem que a lista encolha e role dentro do modal. */}
             <ul className="text-sm space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
+              <li>• No fim do basquete, quem jogou pode votar no <strong>Fominha</strong> e no <strong>Joga sujo</strong> — os votos tiram peso na corrida de <strong>MVP</strong> (2 votos −10%, 3 votos −15%, 4+ votos −20%)</li>
               <li>• Agora dá pra lançar <strong>roubos de bola</strong> e <strong>tocos</strong> nas estatísticas — e eles também contam pro <strong>MVP</strong> (peso 1 cada, como pontos e rebotes)</li>
               <li>• Quando uma pelada que você jogou <strong>acaba</strong>, o app pergunta se você quer <strong>gerar o resumo</strong> pra postar nas redes</li>
               <li>• As estatísticas são <strong>por partida</strong>: a pelada vira várias partidas (jogo até X pontos) e cada um lança seus números em cada uma, escolhendo seu time (A/B)</li>

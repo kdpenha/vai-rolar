@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, User, Plus, Pencil, Flag, ShieldAlert, Trophy, Trash2, Lock, LockOpen } from 'lucide-react';
+import { BarChart3, User, Plus, Pencil, Flag, ShieldAlert, Trophy, Trash2, Lock, LockOpen, Drumstick, Swords } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,15 @@ import {
   reportKey,
   StatReportInfo,
 } from '@/services/supabase/statReports';
+import {
+  getVotesInfo,
+  castVote,
+  removeVote,
+  penaltyByUser,
+  voteKey,
+  meuVotoPorCategoria,
+} from '@/services/supabase/peladaVotes';
+import { CategoriaVoto, VotoCategoriaInfo, ROTULO_CATEGORIA } from '@/types/peladaVotes';
 import PartidaStatsForm from '@/components/stats/PartidaStatsForm';
 import { peladaEncerrada } from '@/components/StatusBadge';
 
@@ -42,6 +51,10 @@ import { peladaEncerrada } from '@/components/StatusBadge';
  *     mais", D9).
  *   - DENÚNCIA é por partida (D5): cada lançamento tem botão "Denunciar"; ao
  *     atingir o limite, aquele lançamento é anulado e sai da média/MVP.
+ *   - VOTAÇÃO de "fominha" e "joga sujo" (prêmios negativos da pelada): no fim do
+ *     basquete, quem participou vota em outro jogador. O nº de votos vira uma
+ *     PERDA percentual na corrida de MVP (1–2 votos −3%, 3 votos −5%, 4+ votos
+ *     −7%; as duas categorias somam). Ver src/services/supabase/peladaVotes.tsx.
  *
  * "Participou" = tem presença confirmada (attendances). A permissão real é a RLS.
  */
@@ -71,6 +84,8 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
   const [stats, setStats] = useState<PartidaStatComJogador[]>([]);
   // Denúncias por (partida, jogador): `${partida_id}:${user_id}` -> info.
   const [reportsInfo, setReportsInfo] = useState<Map<string, StatReportInfo>>(new Map());
+  // Votos de fominha/joga sujo por (categoria, jogador): `${categoria}:${user_id}` -> info.
+  const [votesInfo, setVotesInfo] = useState<Map<string, VotoCategoriaInfo>>(new Map());
   const [loading, setLoading] = useState(true);
   // Partida cujo formulário "meus números" está aberto.
   const [formPartida, setFormPartida] = useState<Partida | null>(null);
@@ -79,6 +94,8 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
   const [criando, setCriando] = useState(false);
   // Chave da denúncia em andamento (desabilita o botão enquanto grava).
   const [denunciando, setDenunciando] = useState<string | null>(null);
+  // Chave do voto (fominha/joga sujo) em andamento (desabilita o botão enquanto grava).
+  const [votando, setVotando] = useState<string | null>(null);
 
   // Só quem confirmou presença pode lançar/denunciar (espelha a RLS).
   const participei = !!user && attendances.some((a) => a.user_id === user.id);
@@ -91,10 +108,14 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
       getPartidasByCourt(court.id),
       getPartidaStatsByCourt(court.id),
     ]);
-    const reports = await getReportsInfo(ps.map((p) => p.id), court.id, user?.id);
+    const [reports, votes] = await Promise.all([
+      getReportsInfo(ps.map((p) => p.id), court.id, user?.id),
+      getVotesInfo(court.id, user?.id),
+    ]);
     setPartidas(ps);
     setStats(st);
     setReportsInfo(reports);
+    setVotesInfo(votes);
     setLoading(false);
   };
 
@@ -121,8 +142,17 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
     return m;
   }, [stats]);
 
-  // Agregado da pelada por MÉDIA (visão principal / MVP da pelada).
-  const agregado = useMemo(() => agregarPelada(stats), [stats]);
+  // Penalidade de MVP por jogador (votos de fominha/joga sujo).
+  const penalidadePorUser = useMemo(() => penaltyByUser(votesInfo), [votesInfo]);
+  // Meu voto atual em cada categoria (um por categoria): { fominha, joga_sujo }.
+  const meuVoto = useMemo(() => meuVotoPorCategoria(votesInfo), [votesInfo]);
+
+  // Agregado da pelada por MÉDIA (visão principal / MVP da pelada), já com a
+  // penalidade dos votos aplicada ao score que ordena o ranking.
+  const agregado = useMemo(
+    () => agregarPelada(stats, penalidadePorUser),
+    [stats, penalidadePorUser],
+  );
   const mvpUserId = agregado[0]?.userId ?? null;
 
   // Meu lançamento numa partida (para pré-preencher o form e rotular o botão).
@@ -182,6 +212,33 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
       return;
     }
     toast({ title: jaDenunciei ? 'Denúncia retirada' : 'Denúncia registrada' });
+    carregar();
+  };
+
+  // Vota em fominha/joga sujo. Um voto por categoria: clicar no jogador que já é
+  // o meu voto RETIRA; clicar em outro MOVE o voto para ele (castVote apaga o
+  // anterior antes de inserir).
+  const alternarVoto = async (categoria: CategoriaVoto, targetUserId: string) => {
+    if (!user) return;
+    const jaEraEsse = meuVoto[categoria] === targetUserId;
+    const tinhaOutro = !!meuVoto[categoria] && !jaEraEsse;
+    setVotando(voteKey(categoria, targetUserId));
+    const { error } = await (jaEraEsse
+      ? removeVote({ courtId: court.id, categoria, voterId: user.id })
+      : castVote({ courtId: court.id, seriesId: court.series_id ?? null, categoria, targetUserId, voterId: user.id }));
+    setVotando(null);
+    if (error) {
+      toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+      return;
+    }
+    const rotulo = ROTULO_CATEGORIA[categoria];
+    toast({
+      title: jaEraEsse
+        ? `Voto de "${rotulo}" retirado`
+        : tinhaOutro
+          ? `Voto de "${rotulo}" movido`
+          : `Voto de "${rotulo}" registrado`,
+    });
     carregar();
   };
 
@@ -245,6 +302,13 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
               <ul className="space-y-1.5">
                 {agregado.map((a) => {
                   const ehMvp = a.userId === mvpUserId;
+                  const souEu = a.userId === user?.id;
+                  // Participante (que não seja eu) pode votar fominha/joga sujo.
+                  const podeVotar = !!user && participei && !souEu;
+                  const votosFominha = votesInfo.get(voteKey('fominha', a.userId))?.votos ?? 0;
+                  const votosJogaSujo = votesInfo.get(voteKey('joga_sujo', a.userId))?.votos ?? 0;
+                  // Mostra a faixa de votos se dá pra votar ou se já há voto/penalidade.
+                  const mostrarVotos = podeVotar || votosFominha > 0 || votosJogaSujo > 0 || a.penalidade > 0;
                   return (
                     <li
                       key={a.userId}
@@ -284,11 +348,58 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                           <Num label="TOC" valor={a.media.tocos} />
                         </div>
                       </div>
+
+                      {/* Votação de fominha / joga sujo + penalidade de MVP. */}
+                      {mostrarVotos && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border/40 pt-1.5">
+                          {([
+                            { cat: 'fominha' as CategoriaVoto, votos: votosFominha, Icon: Drumstick },
+                            { cat: 'joga_sujo' as CategoriaVoto, votos: votosJogaSujo, Icon: Swords },
+                          ]).map(({ cat, votos, Icon }) => {
+                            const k = voteKey(cat, a.userId);
+                            const voteiEu = votesInfo.get(k)?.voteiEu ?? false;
+                            const rotulo = ROTULO_CATEGORIA[cat];
+                            if (podeVotar) {
+                              return (
+                                <Button
+                                  key={cat}
+                                  variant="ghost"
+                                  size="sm"
+                                  className={`h-7 px-2 text-[11px] ${voteiEu ? 'text-destructive' : 'text-muted-foreground'}`}
+                                  disabled={votando === k}
+                                  onClick={() => alternarVoto(cat, a.userId)}
+                                >
+                                  <Icon className={`mr-1 h-3.5 w-3.5 ${voteiEu ? 'fill-destructive/20' : ''}`} />
+                                  {rotulo}{votos > 0 ? ` (${votos})` : ''}
+                                </Button>
+                              );
+                            }
+                            // Não participante (ou eu mesmo): só mostra a contagem.
+                            return votos > 0 ? (
+                              <span key={cat} className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                                <Icon className="h-3.5 w-3.5" /> {rotulo} ({votos})
+                              </span>
+                            ) : null;
+                          })}
+                          {a.penalidade > 0 && (
+                            <span
+                              className="ml-auto rounded border border-destructive/40 bg-destructive/15 px-1.5 py-0.5 text-[10px] font-semibold text-destructive"
+                              title="Perda na corrida de MVP por votos de fominha/joga sujo"
+                            >
+                              −{Math.round(a.penalidade * 100)}% MVP
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
-              <p className="text-[10px] text-muted-foreground">Números acima = média por partida.</p>
+              <p className="text-[10px] text-muted-foreground">
+                Números acima = média por partida. No fim do basquete, quem jogou escolhe{' '}
+                <strong>um Fominha</strong> e <strong>um Joga sujo</strong> — cada voto recebido tira peso na
+                corrida de MVP (2 votos −10%, 3 votos −15%, 4+ votos −20%; 1 voto ainda não penaliza).
+              </p>
             </div>
           )}
 

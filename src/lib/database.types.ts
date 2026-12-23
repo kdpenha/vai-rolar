@@ -575,6 +575,38 @@ export interface Database {
         }
         Relationships: []
       }
+      // Votos de "fominha" e "joga sujo" por pelada (prêmios negativos). Cada
+      // participante vota em outro jogador; o nº de votos vira perda de MVP.
+      pelada_votes: {
+        Row: {
+          id: string
+          court_id: string
+          series_id: string | null
+          categoria: string
+          target_user_id: string
+          voter_user_id: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          court_id: string
+          series_id?: string | null
+          categoria: string
+          target_user_id: string
+          voter_user_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          court_id?: string
+          series_id?: string | null
+          categoria?: string
+          target_user_id?: string
+          voter_user_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       // Notificações in-app (sino no Header). Gravadas por gatilhos no banco nos
       // 4 eventos de produto; o app só lê/marca como lida as próprias (RLS).
       notifications: {

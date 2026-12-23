@@ -209,10 +209,20 @@ export async function deleteMyPartidaStat(partidaId: string, userId: string) {
  * Agrega os lançamentos de uma pelada por jogador: soma (total), nº de partidas
  * jogadas e MÉDIA por partida (1 casa decimal). Só partidas NÃO anuladas entram.
  * O `score` de destaque é calculado SOBRE AS MÉDIAS, para o ranking/MVP ficar
- * coerente com o número exibido. Retorna a lista já ordenada (melhor média
- * primeiro; desempate pela média de pontos).
+ * coerente com o número exibido.
+ *
+ * `penaltyByUser` (opcional): fração de PERDA de MVP por jogador, vinda dos votos
+ * de "fominha"/"joga sujo" (ver src/services/supabase/peladaVotes.tsx). Quando
+ * informada, o score que ORDENA o ranking/MVP vira `scoreBruto * (1 - penalidade)`
+ * — assim quem a galera elegeu fominha/joga sujo perde peso na corrida de MVP.
+ *
+ * Retorna a lista já ordenada (melhor score — JÁ penalizado — primeiro; desempate
+ * pela média de pontos).
  */
-export function agregarPelada(stats: PartidaStatComJogador[]): JogadorPeladaAgg[] {
+export function agregarPelada(
+  stats: PartidaStatComJogador[],
+  penaltyByUser?: Map<string, { total: number }>,
+): JogadorPeladaAgg[] {
   type Acc = {
     nome: string | null; foto: string | null;
     pontos: number; assistencias: number; rebotes: number; bolasTres: number; roubos: number; tocos: number;
@@ -249,6 +259,17 @@ export function agregarPelada(stats: PartidaStatComJogador[]): JogadorPeladaAgg[
         roubos: media1(a.roubos, a.partidas),
         tocos: media1(a.tocos, a.partidas),
       };
+      const scoreBruto = scoreDestaque({
+        pontos: media.pontos,
+        assistencias: media.assistencias,
+        bolasTres: media.bolasTres,
+        rebotes: media.rebotes,
+        roubos: media.roubos,
+        tocos: media.tocos,
+      });
+      // Penalidade de votos (fominha/joga sujo): reduz o peso na corrida de MVP.
+      const penalidade = Math.min(1, penaltyByUser?.get(userId)?.total ?? 0);
+      const score = scoreBruto * (1 - penalidade);
       return {
         userId,
         nome: a.nome,
@@ -259,15 +280,11 @@ export function agregarPelada(stats: PartidaStatComJogador[]): JogadorPeladaAgg[
           bolasTres: a.bolasTres, roubos: a.roubos, tocos: a.tocos,
         },
         media,
-        score: scoreDestaque({
-          pontos: media.pontos,
-          assistencias: media.assistencias,
-          bolasTres: media.bolasTres,
-          rebotes: media.rebotes,
-          roubos: media.roubos,
-          tocos: media.tocos,
-        }),
+        score,
+        scoreBruto,
+        penalidade,
       };
     })
+    // Ordena pelo score JÁ penalizado; desempate pela média de pontos.
     .sort((x, y) => y.score - x.score || y.media.pontos - x.media.pontos);
 }

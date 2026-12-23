@@ -8,11 +8,18 @@
     <meta name="description" content="Crie, descubra e participe de jogos de basquete de rua perto de você. Combine horários, convide amigos e veja quem vai jogar." />
     <meta name="author" content="Kayke da Penha" />
 
+    <!-- URL canônica: evita que o Google trate variações do endereço como
+         páginas diferentes. A Pages Function de /jogo/:id injeta a sua própria. -->
+    <link rel="canonical" href="https://vairolar.date/" />
+
     <meta property="og:title" content="Vai Rolar?" />
     <meta property="og:description" content="Crie, descubra e participe de jogos de basquete de rua perto de você. Combine horários, convide amigos e veja quem vai jogar." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Vai Rolar?" />
-    <meta property="og:image" content="/logo-img/bola-de-basquete.png" />
+    <meta property="og:url" content="https://vairolar.date/" />
+    <!-- URL absoluta: alguns crawlers (incl. WhatsApp/Facebook) exigem og:image
+         absoluto para montar o preview. -->
+    <meta property="og:image" content="https://vairolar.date/logo-img/icon-512.png" />
 
     <!-- Twitter Card: preview rico também no X/Twitter e em outros apps que leem
          estas tags. A Cloudflare Pages Function (functions/jogo/[id].js) sobrescreve
@@ -20,11 +27,14 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Vai Rolar?" />
     <meta name="twitter:description" content="Crie, descubra e participe de jogos de basquete de rua perto de você. Combine horários, convide amigos e veja quem vai jogar." />
-    <meta name="twitter:image" content="/logo-img/bola-de-basquete.png" />
+    <meta name="twitter:image" content="https://vairolar.date/logo-img/icon-512.png" />
 
-    <!-- Favicon: SVG vetorial (nítido em qualquer tamanho) + PNG 32px como fallback. -->
+    <!-- Favicon: SVG vetorial (nítido em qualquer tamanho) + PNG 32px como fallback,
+         e o .ico clássico na raiz — é o que o Google e navegadores antigos pedem em
+         /favicon.ico por convenção, mesmo sem <link>. Todos são a logo verde atual. -->
     <link rel="icon" type="image/svg+xml" href="/logo-img/icon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/logo-img/favicon-32.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="any" />
 
     <!-- PWA: cor da barra de status/tema (combina com o fundo escuro padrão do app). -->
     <meta name="theme-color" content="#101219" />
@@ -38,8 +48,24 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Vai Rolar?" />
     <link rel="apple-touch-icon" href="/logo-img/apple-touch-icon.png" />
-    <script type="module" crossorigin src="/assets/index-D4dZ74B5.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-C8pCV3il.css">
+
+    <!-- Dados estruturados (JSON-LD): descrevem o site para o Google de forma
+         legível por máquina, sem depender do JavaScript renderizar. Ajudam a
+         associar o nome "Vai Rolar?" ao domínio e a habilitar resultados mais
+         ricos na busca. Referência: https://schema.org / search.google.com/test/rich-results -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Vai Rolar?",
+        "alternateName": "Vai Rolar Basquete",
+        "url": "https://vairolar.date/",
+        "description": "Crie, descubra e participe de jogos de basquete de rua perto de você. Combine horários, convide amigos e veja quem vai jogar.",
+        "inLanguage": "pt-BR"
+      }
+    </script>
+    <script type="module" crossorigin src="/assets/index-7nE0G8FH.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DebnKep-.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
 
   <body>
