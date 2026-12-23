@@ -62,6 +62,17 @@ export default {
           intermediario: "hsl(var(--level-intermediario))",
           rachao: "hsl(var(--level-rachao))",
         },
+        // Time no confronto da partida (ex.: text-team-a, bg-team-b/15)
+        team: {
+          a: {
+            DEFAULT: "hsl(var(--team-a))",
+            foreground: "hsl(var(--team-a-foreground))",
+          },
+          b: {
+            DEFAULT: "hsl(var(--team-b))",
+            foreground: "hsl(var(--team-b-foreground))",
+          },
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

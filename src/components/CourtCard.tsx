@@ -52,16 +52,20 @@ export default function CourtCard({ court, attendances, isAttending, isOwner, is
 
   // Clique no card (ignora cliques em botões/links/foto-mapa para não "roubar"
   // ações como entrar no jogo, editar, excluir ou abrir o mapa):
-  //   - pelada ROLANDO agora  -> vai direto às ESTATÍSTICAS da pelada (/jogo/:id),
+  //   - pelada ROLANDO agora   -> vai direto às ESTATÍSTICAS da pelada (/jogo/:id),
   //     já que é o momento de lançar os números das partidas;
-  //   - senão, jogo recorrente -> página da série (/recorrente/:seriesId).
+  //   - jogo recorrente AGENDADO -> abre "Quem vai jogar" (AttendeesDialog) com os
+  //     confirmados daquele jogo. Muitos usuários clicam no card esperando ver quem
+  //     vai (não entendem que precisam clicar no contador de "confirmados"); então o
+  //     clique no card passou a mostrar isso. A página da série continua acessível
+  //     pelo link "Ver mais sobre esta pelada recorrente" (um <a>, ignorado aqui).
   const handleCardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button, a')) return;
     if (getEffectiveStatus(court) === 'live') {
       navigate(`/jogo/${court.id}#estatisticas`);
       return;
     }
-    if (court.series_id) navigate(`/recorrente/${court.series_id}`);
+    if (court.series_id) setAttendeesOpen(true);
   };
 
   useEffect( () => {

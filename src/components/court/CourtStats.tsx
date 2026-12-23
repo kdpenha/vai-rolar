@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, User, Plus, Pencil, Flag, ShieldAlert, Trophy, Trash2, Lock, LockOpen, Drumstick, Swords } from 'lucide-react';
+import { BarChart3, User, Plus, Pencil, ShieldAlert, Trophy, Trash2, Lock, LockOpen, Drumstick, Swords, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,7 +35,9 @@ import {
 } from '@/services/supabase/peladaVotes';
 import { CategoriaVoto, VotoCategoriaInfo, ROTULO_CATEGORIA } from '@/types/peladaVotes';
 import PartidaStatsForm from '@/components/stats/PartidaStatsForm';
+import PartidaConfronto from '@/components/court/PartidaConfronto';
 import { peladaEncerrada } from '@/components/StatusBadge';
+import { useRealtimeStats } from '@/hooks/use-realtime-stats';
 
 /*
  * CourtStats — seção de estatísticas de UMA pelada (avulsa ou recorrente), na
@@ -96,33 +98,47 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
   const [denunciando, setDenunciando] = useState<string | null>(null);
   // Chave do voto (fominha/joga sujo) em andamento (desabilita o botão enquanto grava).
   const [votando, setVotando] = useState<string | null>(null);
+  // Partidas abertas (expandidas) — estilo "modal"/recolhível, pra não deixar a
+  // tela gigante. Guardado por id. Por padrão só a última partida abre (init).
+  const [openPartidas, setOpenPartidas] = useState<Set<string>>(new Set());
+  const initOpenRef = useRef(false);
+  // Seção "Média da pelada" aberta/fechada (também recolhível). Começa aberta.
+  const [mediaAberta, setMediaAberta] = useState(true);
 
   // Só quem confirmou presença pode lançar/denunciar (espelha a RLS).
   const participei = !!user && attendances.some((a) => a.user_id === user.id);
   // Depois que a pelada encerra, trava: ninguém cria partida nem lança/edita.
   const encerrada = peladaEncerrada(court);
 
-  const carregar = async () => {
-    setLoading(true);
-    const [ps, st] = await Promise.all([
-      getPartidasByCourt(court.id),
-      getPartidaStatsByCourt(court.id),
-    ]);
-    const [reports, votes] = await Promise.all([
-      getReportsInfo(ps.map((p) => p.id), court.id, user?.id),
-      getVotesInfo(court.id, user?.id),
-    ]);
-    setPartidas(ps);
-    setStats(st);
-    setReportsInfo(reports);
-    setVotesInfo(votes);
-    setLoading(false);
-  };
+  // Recarrega tudo. `silent` evita piscar o skeleton (usado pelo Realtime, que
+  // atualiza em segundo plano preservando o que o usuário abriu/digitou).
+  const carregar = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true);
+      const [ps, st] = await Promise.all([
+        getPartidasByCourt(court.id),
+        getPartidaStatsByCourt(court.id),
+      ]);
+      const [reports, votes] = await Promise.all([
+        getReportsInfo(ps.map((p) => p.id), court.id, user?.id),
+        getVotesInfo(court.id, user?.id),
+      ]);
+      setPartidas(ps);
+      setStats(st);
+      setReportsInfo(reports);
+      setVotesInfo(votes);
+      if (!silent) setLoading(false);
+    },
+    [court.id, user?.id],
+  );
 
   useEffect(() => {
     carregar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [court.id, user?.id]);
+  }, [carregar]);
+
+  // Realtime: atualiza partidas/lançamentos/denúncias/votos desta pelada sem
+  // reload (F5), mesmo quando outra pessoa mexe — refetch SILENCIOSO.
+  useRealtimeStats(() => carregar(true), { courtId: court.id });
 
   // Lançamentos agrupados por partida.
   const statsPorPartida = useMemo(() => {
@@ -141,6 +157,30 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
     );
     return m;
   }, [stats]);
+
+  // Na 1ª carga com partidas, abre só a ÚLTIMA (mais recente) por padrão — as
+  // demais ficam recolhidas pra não esticar a tela. Depois disso, respeita o que
+  // o usuário abriu/fechou (não reabre a cada recarregamento).
+  useEffect(() => {
+    if (!initOpenRef.current && partidas.length > 0) {
+      initOpenRef.current = true;
+      setOpenPartidas(new Set([partidas[partidas.length - 1].id]));
+    }
+  }, [partidas]);
+
+  // Abre/fecha uma partida (toggle).
+  const togglePartida = (id: string) =>
+    setOpenPartidas((prev) => {
+      const prox = new Set(prev);
+      if (prox.has(id)) prox.delete(id);
+      else prox.add(id);
+      return prox;
+    });
+
+  // Placar de um lado numa partida (soma dos pontos NÃO anulados) — usado no
+  // resumo do cabeçalho quando a partida está recolhida.
+  const placarLado = (lista: PartidaStatComJogador[], lado: 'A' | 'B') =>
+    lista.filter((s) => s.lado === lado && !s.anulada).reduce((acc, s) => acc + (s.pontos ?? 0), 0);
 
   // Penalidade de MVP por jogador (votos de fominha/joga sujo).
   const penalidadePorUser = useMemo(() => penaltyByUser(votesInfo), [votesInfo]);
@@ -293,12 +333,27 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
         </p>
       ) : (
         <>
-          {/* MÉDIA DA PELADA — a visão principal (cestinha/MVP por média). */}
+          {/* MÉDIA DA PELADA — a visão principal (cestinha/MVP por média). Recolhível. */}
           {agregado.length > 0 && (
             <div className="space-y-1.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Média por partida na pelada
-              </h3>
+              <button
+                type="button"
+                onClick={() => setMediaAberta((v) => !v)}
+                className="flex w-full items-center gap-2 rounded-md py-0.5 text-left transition-opacity hover:opacity-80"
+              >
+                <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${mediaAberta ? 'rotate-180' : ''}`} />
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Média por partida na pelada
+                </h3>
+                {/* Quando fechada, resume o MVP (líder por média). */}
+                {!mediaAberta && agregado[0] && (
+                  <span className="ml-auto inline-flex items-center gap-1 truncate text-[10px] font-semibold text-primary">
+                    <Trophy className="h-3 w-3 shrink-0" /> {agregado[0].nome || 'Usuário'}
+                  </span>
+                )}
+              </button>
+              {mediaAberta && (
+                <>
               <ul className="space-y-1.5">
                 {agregado.map((a) => {
                   const ehMvp = a.userId === mvpUserId;
@@ -400,6 +455,8 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                 <strong>um Fominha</strong> e <strong>um Joga sujo</strong> — cada voto recebido tira peso na
                 corrida de MVP (2 votos −10%, 3 votos −15%, 4+ votos −20%; 1 voto ainda não penaliza).
               </p>
+                </>
+              )}
             </div>
           )}
 
@@ -409,20 +466,37 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
               const lista = statsPorPartida.get(p.id) ?? [];
               const meu = meuStat(p.id);
               const minhaAnulada = !!meu?.anulada;
+              const aberta = openPartidas.has(p.id);
+              const placarA = placarLado(lista, 'A');
+              const placarB = placarLado(lista, 'B');
               return (
                 <div key={p.id} className="rounded-lg border border-border/40">
-                  {/* Cabeçalho da partida */}
+                  {/* Cabeçalho da partida — clicável pra abrir/fechar (recolhível). */}
                   <div className="flex items-center justify-between gap-2 border-b border-border/40 px-2.5 py-1.5">
-                    <span className="flex items-center gap-1.5 text-sm font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => togglePartida(p.id)}
+                      className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-sm font-semibold transition-opacity hover:opacity-80"
+                      aria-expanded={aberta}
+                    >
+                      <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${aberta ? 'rotate-180' : ''}`} />
                       Partida {p.numero}
                       <span className="text-[10px] font-normal text-muted-foreground">até {p.ponto_alvo}</span>
+                      {/* Resumo do placar (sempre visível, útil quando recolhida). */}
+                      {(placarA > 0 || placarB > 0) && (
+                        <span className="ml-1 shrink-0 text-xs font-bold tabular-nums">
+                          <span className="text-team-a">{placarA}</span>
+                          <span className="text-muted-foreground"> × </span>
+                          <span className="text-team-b">{placarB}</span>
+                        </span>
+                      )}
                       {p.status === 'encerrada' && (
                         <span className="rounded border border-border/50 bg-muted px-1 text-[9px] font-semibold uppercase text-muted-foreground">
                           encerrada
                         </span>
                       )}
-                    </span>
-                    <div className="flex items-center gap-1">
+                    </button>
+                    <div className="flex shrink-0 items-center gap-1">
                       {/* Lançar/editar meus números — confirmado e pelada não encerrada. */}
                       {participei && !encerrada &&
                         (minhaAnulada ? (
@@ -453,81 +527,19 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                     </div>
                   </div>
 
-                  {/* Lançamentos da partida */}
-                  {lista.length === 0 ? (
-                    <p className="px-2.5 py-3 text-center text-[11px] text-muted-foreground">
-                      Ninguém lançou números nesta partida ainda.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-border/40">
-                      {lista.map((s) => {
-                        const k = reportKey(p.id, s.user_id);
-                        const info = reportsInfo.get(k);
-                        const denuncias = info?.denuncias ?? 0;
-                        const limite = info?.limite ?? 0;
-                        const denuncieiEu = info?.denuncieiEu ?? false;
-                        const anulada = s.anulada;
-                        const souEu = s.user_id === user?.id;
-                        const podeDenunciar = !!user && participei && !souEu;
-                        return (
-                          <li key={s.id} className={`p-2 ${anulada ? 'bg-destructive/5' : ''}`}>
-                            <div className="flex items-center gap-3">
-                              <Link to={`/jogador/${s.user_id}`}
-                                className="flex min-w-0 flex-1 items-center gap-2.5 transition-opacity hover:opacity-80">
-                                <div className="h-7 w-7 shrink-0 overflow-hidden rounded-full bg-primary/10">
-                                  {s.jogadorFoto ? (
-                                    <img src={s.jogadorFoto} alt="Foto de perfil" className="h-full w-full object-cover" />
-                                  ) : (
-                                    <User className="h-7 w-7 p-1.5 text-primary" />
-                                  )}
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <span className="flex items-center gap-1 truncate text-[13px]">
-                                    {s.jogadorNome || 'Usuário'}
-                                    {s.lado && (
-                                      <span className="rounded border border-primary/40 bg-primary/15 px-1 text-[9px] font-semibold text-primary">
-                                        Time {s.lado}
-                                      </span>
-                                    )}
-                                  </span>
-                                  {anulada && (
-                                    <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase text-destructive">
-                                      <ShieldAlert className="h-3 w-3" /> anulada
-                                    </span>
-                                  )}
-                                </div>
-                              </Link>
-                              <div className="flex shrink-0 items-center gap-1.5">
-                                <Num label="PTS" valor={s.pontos} anulada={anulada} />
-                                <Num label="AST" valor={s.assistencias} anulada={anulada} />
-                                <Num label="REB" valor={s.rebotes} anulada={anulada} />
-                                <Num label="3PT" valor={s.bolas_tres} anulada={anulada} />
-                                <Num label="ROU" valor={s.roubos} anulada={anulada} />
-                                <Num label="TOC" valor={s.tocos} anulada={anulada} />
-                              </div>
-                            </div>
-                            {(podeDenunciar || denuncias > 0) && (
-                              <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-border/40 pt-1.5">
-                                <span className="text-[11px] text-muted-foreground">
-                                  {denuncias > 0
-                                    ? `${denuncias} de ${limite} denúncia${limite !== 1 ? 's' : ''} para anular`
-                                    : 'Números suspeitos?'}
-                                </span>
-                                {podeDenunciar && (
-                                  <Button variant="ghost" size="sm"
-                                    className={`h-7 px-2 text-[11px] ${denuncieiEu ? 'text-destructive' : 'text-muted-foreground'}`}
-                                    disabled={denunciando === k || (anulada && !denuncieiEu)}
-                                    onClick={() => alternarDenuncia(p.id, s.user_id)}>
-                                    <Flag className={`mr-1 h-3.5 w-3.5 ${denuncieiEu ? 'fill-destructive' : ''}`} />
-                                    {denuncieiEu ? 'Retirar' : 'Denunciar'}
-                                  </Button>
-                                )}
-                              </div>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
+                  {/* Lançamentos da partida — visual de CONFRONTO (Time A x B,
+                      placar em destaque, fotos lado a lado + tabelinha). Só
+                      renderiza quando a partida está ABERTA (recolhível). */}
+                  {aberta && (
+                    <PartidaConfronto
+                      partida={p}
+                      stats={lista}
+                      meId={user?.id}
+                      participei={participei}
+                      reportsInfo={reportsInfo}
+                      denunciando={denunciando}
+                      onDenunciar={(targetUserId) => alternarDenuncia(p.id, targetUserId)}
+                    />
                   )}
                 </div>
               );

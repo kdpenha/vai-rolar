@@ -45,6 +45,13 @@
     --level-intermediario: 38 92% 45%;  /* âmbar */
     --level-rachao: 0 72% 50%;          /* vermelho */
 
+    /* Tokens de TIME — confronto A x B na partida (placar estilo game).
+       Esmeralda (alinhado à marca) x azul: cores distintas mas equilibradas. */
+    --team-a: 160 84% 39%;              /* esmeralda */
+    --team-a-foreground: 0 0% 100%;
+    --team-b: 221 83% 53%;              /* azul */
+    --team-b-foreground: 0 0% 100%;
+
     --chart-1: 160 84% 39%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 60% 45%;
@@ -89,6 +96,12 @@
     --level-iniciante: 152 55% 48%;
     --level-intermediario: 38 92% 52%;
     --level-rachao: 0 72% 55%;
+
+    /* Tokens de TIME (tema escuro) — esmeralda x azul, mais claros p/ contraste */
+    --team-a: 158 64% 48%;
+    --team-a-foreground: 222 47% 11%;
+    --team-b: 217 91% 65%;
+    --team-b-foreground: 222 47% 11%;
 
     --chart-1: 158 64% 48%;
     --chart-2: 173 58% 45%;
@@ -138,6 +151,26 @@
     .badge-glow {
       animation: none;
       box-shadow: 0 0 6px 1px var(--badge-glow, transparent);
+    }
+  }
+
+  /*
+   * "score-pop" — efeito sutil ao ATUALIZAR o placar da partida (confronto A x B).
+   * O componente troca a `key` do número pelo próprio valor; quando o placar muda,
+   * o elemento é remontado e a animação toca de novo (um leve "pulo"). Puramente
+   * visual. Respeita prefers-reduced-motion.
+   */
+  @keyframes score-pop {
+    0%   { transform: scale(0.85); opacity: 0.55; }
+    60%  { transform: scale(1.07); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .score-pop {
+    animation: score-pop 0.35s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .score-pop {
+      animation: none;
     }
   }
 }
