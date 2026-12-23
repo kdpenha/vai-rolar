@@ -16,6 +16,7 @@ export type NotificationTipo =
   | 'mural_comment'  // recado novo no seu mural
   | 'pelada_inicio'  // pelada que você confirmou está perto de começar
   | 'pelada_fim'     // pelada que você jogou terminou (informar estatísticas)
+  | 'mvp_semana'     // você foi eleito o MVP da semana de uma pelada recorrente
   | 'novidades';     // (cliente) houve atualizações no app — abre o changelog
 
 // Uma notificação já no formato que a UI consome (camelCase, como o resto do app).

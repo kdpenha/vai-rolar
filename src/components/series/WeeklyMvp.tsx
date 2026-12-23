@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Crown, Trophy, User } from 'lucide-react';
+import { Crown, Trophy, TrendingUp, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -13,6 +13,10 @@ import { getWeeklyMvps, WeeklyMvpWeek, RankedPlayer } from '@/services/supabase/
  * Aba "MVP da semana" da página do recorrente.
  * - Mostra o MVP calculado automaticamente a partir das estatísticas agregadas
  *   da semana (score = pontos + 1.3*assistências + bolas de 3 + rebotes + roubos + tocos).
+ * - A semana vai de DOMINGO a SÁBADO.
+ * - CORRIDA x DECLARADO (estilo NBA): enquanto a semana ainda tem pelada pra
+ *   rolar (`week.emAndamento`), NÃO declara o MVP — mostra uma CORRIDA (ladder),
+ *   com o 1º como "líder parcial". Quando a semana fecha, o MVP é DECLARADO.
  * - Permite alternar entre as ÚLTIMAS 3 SEMANAS (janela limitada no serviço para
  *   a consulta não ficar extensa).
  */
@@ -21,7 +25,7 @@ interface Props {
   seriesId: string;
 }
 
-// Rótulo curto da semana, ex.: "9 – 15 dez".
+// Rótulo curto da semana, ex.: "7 – 13 de dez".
 function labelSemana(w: WeeklyMvpWeek): string {
   const ini = new Date(`${w.weekStart}T00:00:00`);
   const fim = new Date(`${w.weekEnd}T00:00:00`);
@@ -106,9 +110,10 @@ export default function WeeklyMvp({ seriesId }: Props) {
   }
 
   const semana = semanas[selecionada];
-  // MVP só existe se há ranking com pontuação > 0
-  const mvp = semana.ranking.length > 0 && semana.ranking[0].score > 0 ? semana.ranking[0] : null;
-  const demais = mvp ? semana.ranking.slice(1) : semana.ranking;
+  const emAndamento = semana.emAndamento;
+  // O 1º só conta (como líder/MVP) se tem pontuação > 0.
+  const destaque = semana.ranking.length > 0 && semana.ranking[0].score > 0 ? semana.ranking[0] : null;
+  const demais = destaque ? semana.ranking.slice(1) : semana.ranking;
 
   return (
     <div className="space-y-4">
@@ -126,53 +131,71 @@ export default function WeeklyMvp({ seriesId }: Props) {
         ))}
       </div>
 
-      {/* Destaque do MVP */}
-      {mvp ? (
+      {/* Destaque: CORRIDA (líder parcial) enquanto a semana rola; MVP DECLARADO
+          quando ela fecha. */}
+      {destaque ? (
         <Card className="border-primary/40">
           <CardContent className="space-y-1 pt-6 text-center">
             <div className="flex items-center justify-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-              <Crown className="h-4 w-4" /> MVP da semana
+              {emAndamento ? (
+                <>
+                  <TrendingUp className="h-4 w-4" /> Corrida do MVP · Líder
+                </>
+              ) : (
+                <>
+                  <Crown className="h-4 w-4" /> MVP da semana
+                </>
+              )}
             </div>
             <div className="flex flex-col items-center gap-2 pt-1">
-              {/* Avatar/nome do MVP levam ao perfil público do jogador */}
-              <Link to={`/jogador/${mvp.userId}`} className="flex flex-col items-center gap-2 transition-opacity hover:opacity-80">
-                <Avatar foto={mvp.foto} size="lg" />
+              {/* Avatar/nome levam ao perfil público do jogador */}
+              <Link to={`/jogador/${destaque.userId}`} className="flex flex-col items-center gap-2 transition-opacity hover:opacity-80">
+                <Avatar foto={destaque.foto} size="lg" />
                 <div>
-                  <p className="text-lg font-bold leading-tight">{mvp.nome || 'Usuário'}</p>
+                  <p className="text-lg font-bold leading-tight">{destaque.nome || 'Usuário'}</p>
                   <p className="text-xs text-muted-foreground">
-                    {labelSemana(semana)} · média em {mvp.jogos} jogo{mvp.jogos !== 1 ? 's' : ''}
+                    {labelSemana(semana)} · média em {destaque.jogos} jogo{destaque.jogos !== 1 ? 's' : ''}
                   </p>
                 </div>
               </Link>
               <div className="pt-1">
-                <Totais p={mvp} />
+                <Totais p={destaque} />
               </div>
             </div>
+            {emAndamento && (
+              <p className="pt-2 text-[11px] text-muted-foreground">
+                A semana ainda tá rolando — o MVP é declarado quando não tiver mais pelada.
+              </p>
+            )}
           </CardContent>
         </Card>
       ) : (
         <Card>
           <CardContent className="pt-6">
             <div className="py-6 text-center text-sm text-muted-foreground">
-              Ninguém informou estatísticas nesta semana ainda.
+              {emAndamento
+                ? 'A corrida do MVP ainda não começou — ninguém lançou números nesta semana.'
+                : 'Ninguém informou estatísticas nesta semana ainda.'}
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Ranking dos demais da semana */}
+      {/* Ladder / ranking dos demais da semana */}
       {demais.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-xs font-semibold text-muted-foreground">Ranking da semana</p>
+          <p className="text-xs font-semibold text-muted-foreground">
+            {emAndamento ? 'Corrida (ranking parcial)' : 'Ranking da semana'}
+          </p>
           <ul className="space-y-1.5">
             {demais.map((p, idx) => (
               <li
                 key={p.userId}
                 className="flex items-center gap-3 rounded-lg border border-border/40 bg-muted/30 p-2"
               >
-                {/* posição: +2 porque o MVP (1º) está em destaque acima */}
+                {/* posição: +2 porque o líder/MVP (1º) está em destaque acima */}
                 <span className="w-4 shrink-0 text-center text-sm font-bold text-muted-foreground">
-                  {(mvp ? idx + 2 : idx + 1)}
+                  {(destaque ? idx + 2 : idx + 1)}
                 </span>
                 {/* Nome/avatar levam ao perfil público do jogador */}
                 <Link to={`/jogador/${p.userId}`} className="flex min-w-0 flex-1 items-center gap-3 transition-opacity hover:opacity-80">

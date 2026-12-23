@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Bell, UserPlus, MessageSquare, Clock, Flag, CheckCheck, Sparkles } from 'lucide-react';
+import { Bell, UserPlus, MessageSquare, Clock, Flag, CheckCheck, Sparkles, Trophy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -43,6 +43,8 @@ function iconeDoTipo(tipo: NotificationTipo) {
       return Clock;
     case 'pelada_fim':
       return Flag;
+    case 'mvp_semana':
+      return Trophy;
     case 'novidades':
       return Sparkles;
     default:
