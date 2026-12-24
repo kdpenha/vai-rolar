@@ -18,6 +18,7 @@ import Profile from "./pages/Profile";
 import Amigos from "./pages/Amigos";
 import AdminBadges from "./pages/AdminBadges";
 import AccountSettings from "./pages/AccountSettings";
+import BaixarApp from "./pages/BaixarApp";
 import FooterSection from "./components/Footer";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,8 @@ const AppRoutes = () => (
     <Route path="/reset-password" element={<NewPassword />} />
     <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
     <Route path="/contato" element={<ContactPage />} />
+    {/* Página pública de download do app Android (APK) + instruções de instalação */}
+    <Route path="/app" element={<BaixarApp />} />
     {/* Página pública de detalhes de uma pelada recorrente (por series_id) */}
     <Route path="/recorrente/:seriesId" element={<SeriesDetail />} />
     {/* Página pública de um jogo (deep link de compartilhamento, por court id) */}

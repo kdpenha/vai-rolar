@@ -8,6 +8,7 @@ import {
   Sun,
   Moon,
   Download,
+  Smartphone,
   LogOut,
   Share,
   Plus,
@@ -139,6 +140,14 @@ export default function SettingsMenu({
               Instalar app
             </DropdownMenuItem>
           )}
+
+          {/* Baixar o app Android (APK) — página com download + instruções. */}
+          <DropdownMenuItem asChild>
+            <Link to="/app" className="cursor-pointer">
+              <Smartphone className="mr-2 h-4 w-4" />
+              Baixar app (Android)
+            </Link>
+          </DropdownMenuItem>
 
           {user && (
             <>
