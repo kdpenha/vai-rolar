@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fundo da splash (slate escuro = tema do app). Usado no splash do Android
+         12+ (ícone sobre esta cor) para não piscar branco na abertura. -->
+    <color name="splash_background">#101219</color>
+</resources>
