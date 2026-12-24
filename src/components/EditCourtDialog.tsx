@@ -77,7 +77,11 @@ export default function EditCourtDialog({ court, open, onOpenChange, onUpdate }:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      {/* max-h + overflow-y-auto: em telas baixas (ex.: iPhone) o form inteiro
+          passa da altura da tela; sem isso o fim do modal (incluindo o botão
+          "Salvar Alterações") fica cortado e inacessível. Agora o conteúdo
+          rola dentro do modal. Mesmo padrão do CreateCourtDialog. */}
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar Jogo</DialogTitle>
           <DialogDescription>

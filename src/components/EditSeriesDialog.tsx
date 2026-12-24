@@ -187,7 +187,10 @@ export default function EditSeriesDialog({ series, open, onOpenChange, onUpdate 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      {/* max-h + overflow-y-auto: form longo (dias/horário/descrição) não cabe
+          em telas baixas; sem isso o botão de salvar fica cortado no iPhone.
+          Mesmo padrão de CreateCourtDialog/EditCourtDialog. */}
+      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Editar pelada recorrente</DialogTitle>
           <DialogDescription>
