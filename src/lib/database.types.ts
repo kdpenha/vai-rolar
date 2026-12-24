@@ -607,6 +607,33 @@ export interface Database {
         }
         Relationships: []
       }
+      // Denúncia da estatística de um jogador na PELADA INTEIRA (liberada quando a
+      // pelada encerra). Ao atingir o limite de votos, anula TODAS as partidas do
+      // jogador na pelada. Diferente de stat_reports, que é por partida.
+      pelada_stat_reports: {
+        Row: {
+          id: string
+          court_id: string
+          target_user_id: string
+          reporter_user_id: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          court_id: string
+          target_user_id: string
+          reporter_user_id: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          court_id?: string
+          target_user_id?: string
+          reporter_user_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       // Notificações in-app (sino no Header). Gravadas por gatilhos no banco nos
       // 4 eventos de produto; o app só lê/marca como lida as próprias (RLS).
       notifications: {

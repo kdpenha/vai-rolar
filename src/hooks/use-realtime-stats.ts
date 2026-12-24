@@ -13,8 +13,9 @@ import { supabase } from '@/integrations/supabase/client';
  * Este hook assina, ESCOPADO AO `courtId`, as tabelas que alimentam o CourtStats:
  *   - `partidas`       — criar/encerrar/reabrir/excluir partida;
  *   - `partida_stats`  — lançamentos (pontos/assist/etc.) de cada jogador;
- *   - `stat_reports`   — denúncias (que anulam lançamentos);
- *   - `pelada_votes`   — votos de fominha/joga sujo (penalidade de MVP).
+ *   - `stat_reports`        — denúncias por partida (anulam um lançamento);
+ *   - `pelada_stat_reports` — denúncias da pelada inteira (anulam TUDO do jogador);
+ *   - `pelada_votes`        — votos de fominha/joga sujo (penalidade de MVP).
  * A cada evento, dispara o `onChange` (o `carregar` do CourtStats, que é SILENCIOSO
  * — não pisca o skeleton).
  *
@@ -48,7 +49,7 @@ export function useRealtimeStats(
     };
 
     const filtro = `court_id=eq.${courtId}`;
-    const tabelas = ['partidas', 'partida_stats', 'stat_reports', 'pelada_votes'] as const;
+    const tabelas = ['partidas', 'partida_stats', 'stat_reports', 'pelada_stat_reports', 'pelada_votes'] as const;
 
     let canal = supabase.channel(`stats-realtime-${courtId}`);
     tabelas.forEach((table) => {

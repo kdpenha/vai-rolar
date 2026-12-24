@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BarChart3, User, Plus, Pencil, ShieldAlert, Trophy, Trash2, Lock, LockOpen, Drumstick, Swords, ChevronDown } from 'lucide-react';
+import { BarChart3, User, Plus, Pencil, ShieldAlert, Trophy, Trash2, Lock, LockOpen, Drumstick, Swords, ChevronDown, Ban } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,6 +25,12 @@ import {
   reportKey,
   StatReportInfo,
 } from '@/services/supabase/statReports';
+import {
+  getPeladaReportsInfo,
+  reportPeladaStat,
+  unreportPeladaStat,
+  PeladaReportInfo,
+} from '@/services/supabase/peladaStatReports';
 import {
   getVotesInfo,
   castVote,
@@ -86,6 +92,8 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
   const [stats, setStats] = useState<PartidaStatComJogador[]>([]);
   // Denúncias por (partida, jogador): `${partida_id}:${user_id}` -> info.
   const [reportsInfo, setReportsInfo] = useState<Map<string, StatReportInfo>>(new Map());
+  // Denúncias DA PELADA INTEIRA por jogador: `${user_id}` -> info (só quando encerrada).
+  const [peladaReportsInfo, setPeladaReportsInfo] = useState<Map<string, PeladaReportInfo>>(new Map());
   // Votos de fominha/joga sujo por (categoria, jogador): `${categoria}:${user_id}` -> info.
   const [votesInfo, setVotesInfo] = useState<Map<string, VotoCategoriaInfo>>(new Map());
   const [loading, setLoading] = useState(true);
@@ -119,13 +127,15 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
         getPartidasByCourt(court.id),
         getPartidaStatsByCourt(court.id),
       ]);
-      const [reports, votes] = await Promise.all([
+      const [reports, peladaReports, votes] = await Promise.all([
         getReportsInfo(ps.map((p) => p.id), court.id, user?.id),
+        getPeladaReportsInfo(court.id, user?.id),
         getVotesInfo(court.id, user?.id),
       ]);
       setPartidas(ps);
       setStats(st);
       setReportsInfo(reports);
+      setPeladaReportsInfo(peladaReports);
       setVotesInfo(votes);
       if (!silent) setLoading(false);
     },
@@ -156,6 +166,22 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
       }),
     );
     return m;
+  }, [stats]);
+
+  // Jogadores que lançaram ALGUM número na pelada (distintos, com nome/foto),
+  // INCLUINDO os já anulados — base da denúncia da pelada inteira (que precisa
+  // seguir mostrando quem foi anulado, para dar pra retirar o voto). Vêm do
+  // agregado quando possível (nome/foto já resolvidos); anulados não entram no
+  // agregado, então completamos a partir de `stats`.
+  const jogadoresDaPelada = useMemo(() => {
+    const m = new Map<string, { userId: string; nome: string | null; foto: string | null }>();
+    stats.forEach((s) => {
+      if (!m.has(s.user_id)) {
+        m.set(s.user_id, { userId: s.user_id, nome: s.jogadorNome, foto: s.jogadorFoto });
+      }
+    });
+    // Ordena por nome (estável) para a lista não "pular" a cada refetch.
+    return [...m.values()].sort((a, b) => (a.nome ?? '').localeCompare(b.nome ?? ''));
   }, [stats]);
 
   // Na 1ª carga com partidas, abre só a ÚLTIMA (mais recente) por padrão — as
@@ -194,6 +220,14 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
     [stats, penalidadePorUser],
   );
   const mvpUserId = agregado[0]?.userId ?? null;
+
+  // Jogadores que lançaram números mas NÃO aparecem no agregado por estarem com
+  // TODAS as partidas anuladas (ex.: anulados pela denúncia da pelada inteira).
+  // Somem da média/MVP, mas seguem listados (riscados) para dar pra retirar o voto.
+  const anuladosForaDoAgregado = useMemo(() => {
+    const noAgregado = new Set(agregado.map((a) => a.userId));
+    return jogadoresDaPelada.filter((j) => !noAgregado.has(j.userId));
+  }, [agregado, jogadoresDaPelada]);
 
   // Meu lançamento numa partida (para pré-preencher o form e rotular o botão).
   const meuStat = (partidaId: string) =>
@@ -255,6 +289,24 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
     carregar();
   };
 
+  // Denuncia (ou retira) a estatística de outro jogador na PELADA INTEIRA (só
+  // depois que a pelada encerra). Ao atingir o limite, anula TODAS as partidas
+  // dele na pelada. A chave de "em andamento" é o próprio user_id do alvo.
+  const alternarDenunciaPelada = async (targetUserId: string) => {
+    if (!user) return;
+    const jaDenunciei = peladaReportsInfo.get(targetUserId)?.denuncieiEu ?? false;
+    setDenunciando(`pelada:${targetUserId}`);
+    const acao = jaDenunciei ? unreportPeladaStat : reportPeladaStat;
+    const { error } = await acao({ courtId: court.id, targetUserId, reporterId: user.id });
+    setDenunciando(null);
+    if (error) {
+      toast({ title: 'Erro', description: error.message, variant: 'destructive' });
+      return;
+    }
+    toast({ title: jaDenunciei ? 'Denúncia retirada' : 'Denúncia registrada' });
+    carregar();
+  };
+
   // Vota em fominha/joga sujo. Um voto por categoria: clicar no jogador que já é
   // o meu voto RETIRA; clicar em outro MOVE o voto para ele (castVote apaga o
   // anterior antes de inserir).
@@ -280,6 +332,46 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
           : `Voto de "${rotulo}" registrado`,
     });
     carregar();
+  };
+
+  // Botão (ou contagem) da DENÚNCIA DA PELADA INTEIRA de um jogador — fica AO LADO
+  // dos votos de fominha/joga sujo, mas só DEPOIS que a pelada encerra. Ao atingir
+  // o limite de votos, ANULA TODAS as partidas do jogador na pelada (some da
+  // média/MVP de uma vez). Retorna null antes do fim da pelada.
+  const renderDenunciaPelada = (targetUserId: string) => {
+    if (!encerrada) return null;
+    const info = peladaReportsInfo.get(targetUserId);
+    const denuncias = info?.denuncias ?? 0;
+    const limite = info?.limite ?? 0;
+    const denuncieiEu = info?.denuncieiEu ?? false;
+    const souEu = targetUserId === user?.id;
+    const podeDenunciar = !!user && participei && !souEu;
+    const k = `pelada:${targetUserId}`;
+    if (podeDenunciar) {
+      return (
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`h-7 px-2 text-[11px] ${denuncieiEu ? 'text-destructive' : 'text-muted-foreground hover:text-destructive'}`}
+          disabled={denunciando === k}
+          onClick={() => alternarDenunciaPelada(targetUserId)}
+          title={
+            denuncias > 0
+              ? `${denuncias}/${limite} para anular toda a estatística da pelada`
+              : 'Denunciar a estatística desta pelada — no limite de votos, anula tudo do jogador'
+          }
+        >
+          <Ban className={`mr-1 h-3.5 w-3.5 ${denuncieiEu ? 'fill-destructive/20' : ''}`} />
+          Anular{denuncias > 0 ? ` (${denuncias}/${limite})` : ''}
+        </Button>
+      );
+    }
+    // Não participante (ou eu mesmo): só mostra a contagem, se houver.
+    return denuncias > 0 ? (
+      <span className="inline-flex items-center gap-1 text-[11px] text-destructive">
+        <Ban className="h-3.5 w-3.5" /> Anular ({denuncias}/{limite})
+      </span>
+    ) : null;
   };
 
   return (
@@ -334,7 +426,7 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
       ) : (
         <>
           {/* MÉDIA DA PELADA — a visão principal (cestinha/MVP por média). Recolhível. */}
-          {agregado.length > 0 && (
+          {(agregado.length > 0 || anuladosForaDoAgregado.length > 0) && (
             <div className="space-y-1.5">
               <button
                 type="button"
@@ -362,8 +454,11 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                   const podeVotar = !!user && participei && !souEu;
                   const votosFominha = votesInfo.get(voteKey('fominha', a.userId))?.votos ?? 0;
                   const votosJogaSujo = votesInfo.get(voteKey('joga_sujo', a.userId))?.votos ?? 0;
-                  // Mostra a faixa de votos se dá pra votar ou se já há voto/penalidade.
-                  const mostrarVotos = podeVotar || votosFominha > 0 || votosJogaSujo > 0 || a.penalidade > 0;
+                  // Mostra a faixa se dá pra votar/denunciar ou se já há voto/penalidade/denúncia.
+                  const peladaDenuncias = peladaReportsInfo.get(a.userId)?.denuncias ?? 0;
+                  const mostrarVotos =
+                    podeVotar || votosFominha > 0 || votosJogaSujo > 0 || a.penalidade > 0 ||
+                    (encerrada && peladaDenuncias > 0);
                   return (
                     <li
                       key={a.userId}
@@ -436,6 +531,8 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                               </span>
                             ) : null;
                           })}
+                          {/* Denúncia da pelada inteira — ao lado dos votos (só após encerrar). */}
+                          {renderDenunciaPelada(a.userId)}
                           {a.penalidade > 0 && (
                             <span
                               className="ml-auto rounded border border-destructive/40 bg-destructive/15 px-1.5 py-0.5 text-[10px] font-semibold text-destructive"
@@ -450,10 +547,47 @@ export default function CourtStats({ court, attendances, canManage }: Props) {
                   );
                 })}
               </ul>
+              {/* Jogadores com a estatística da pelada ANULADA (somem da média/MVP);
+                  seguem listados riscados pra ainda dar pra retirar a denúncia. */}
+              {anuladosForaDoAgregado.length > 0 && (
+                <ul className="space-y-1.5">
+                  {anuladosForaDoAgregado.map((j) => (
+                    <li
+                      key={j.userId}
+                      className="flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-2"
+                    >
+                      <Link
+                        to={`/jogador/${j.userId}`}
+                        className="flex min-w-0 flex-1 items-center gap-2 transition-opacity hover:opacity-80"
+                      >
+                        <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full bg-primary/10">
+                          {j.foto ? (
+                            <img src={j.foto} alt="Foto de perfil" className="h-full w-full object-cover" />
+                          ) : (
+                            <User className="h-8 w-8 p-2 text-primary" />
+                          )}
+                        </div>
+                        <span className="truncate text-sm line-through opacity-60">{j.nome || 'Usuário'}</span>
+                      </Link>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded border border-destructive/40 bg-destructive/15 px-1.5 py-0.5 text-[10px] font-semibold text-destructive">
+                        <Ban className="h-3 w-3" /> estatística anulada
+                      </span>
+                      {renderDenunciaPelada(j.userId)}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <p className="text-[10px] text-muted-foreground">
                 Números acima = média por partida. No fim do basquete, quem jogou escolhe{' '}
                 <strong>um Fominha</strong> e <strong>um Joga sujo</strong> — cada voto recebido tira peso na
                 corrida de MVP (2 votos −10%, 3 votos −15%, 4+ votos −20%; 1 voto ainda não penaliza).
+                {encerrada && (
+                  <>
+                    {' '}Com a pelada encerrada, o botão <strong>Anular</strong> denuncia a estatística do jogador
+                    na <strong>pelada inteira</strong> — ao chegar no limite de votos (3 ou metade dos presentes),
+                    tudo dele é anulado.
+                  </>
+                )}
               </p>
                 </>
               )}
