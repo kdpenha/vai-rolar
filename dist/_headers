@@ -1,0 +1,10 @@
+# Headers do Cloudflare Pages. O Vite copia public/_headers -> dist/_headers, e o
+# Cloudflare lê este arquivo da raiz do build.
+
+# Serve o APK com o Content-Type correto para o Android reconhecer como PACOTE
+# instalável. Um .apk é, por dentro, um arquivo ZIP; sem este header o host manda
+# como octet-stream/zip e o celular trata como arquivo compactado — oferecendo
+# "extrair" em vez de "instalar". Com o tipo certo, tocar no arquivo baixado abre
+# direto o instalador de pacotes.
+/downloads/vai-rolar.apk
+  Content-Type: application/vnd.android.package-archive

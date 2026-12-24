@@ -10,13 +10,13 @@
  */
 
 // Versão atual das novidades. Mudou? O modal reabre e o sino volta a avisar.
-export const CHANGELOG_VERSION = '8.0';
+export const CHANGELOG_VERSION = '9.0';
 
 // Data desta leva de novidades (usada como "há X" no aviso do sino).
-export const CHANGELOG_DATE = '2026-12-23T12:00:00';
+export const CHANGELOG_DATE = '2026-12-24T12:00:00';
 
 // Resumo curto exibido como corpo do aviso no sino.
-export const CHANGELOG_RESUMO = 'Agora dá pra votar no "fominha" e no "joga sujo" da pelada — e isso tira peso na corrida de MVP';
+export const CHANGELOG_RESUMO = 'Agora o resumo da pelada aceita vídeo (não só foto) e vai direto pro Instagram Stories — e já tem app para Android';
 
 // Chave do localStorage que marca a última versão de novidades já vista.
 // Compartilhada pelo modal (Home) e pelo sino, para ficarem em sincronia.

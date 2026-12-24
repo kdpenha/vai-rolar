@@ -15,6 +15,8 @@ export default function Changelog({ closeModal }: { closeModal: () => void }) {
 
             {/* flex-1 + min-h-0 permitem que a lista encolha e role dentro do modal. */}
             <ul className="text-sm space-y-2 overflow-y-auto flex-1 min-h-0 pr-1">
+              <li>• O resumo da pelada agora aceita <strong>vídeo</strong>, não só foto — e vai direto pro <strong>Instagram Stories</strong> com as suas estatísticas por cima, <strong>sem perder qualidade</strong></li>
+              <li>• Lançamos o <strong>app para Android</strong>! Baixe no menu ⚙️ <strong>Configurações → Baixar app</strong> — é ele que manda o vídeo direto pro Stories (no site e no iPhone, o app baixa o template + o vídeo pra você sobrepor)</li>
               <li>• No fim do basquete, quem jogou pode votar no <strong>Fominha</strong> e no <strong>Joga sujo</strong> — os votos tiram peso na corrida de <strong>MVP</strong> (2 votos −10%, 3 votos −15%, 4+ votos −20%)</li>
               <li>• Agora dá pra lançar <strong>roubos de bola</strong> e <strong>tocos</strong> nas estatísticas — e eles também contam pro <strong>MVP</strong> (peso 1 cada, como pontos e rebotes)</li>
               <li>• Quando uma pelada que você jogou <strong>acaba</strong>, o app pergunta se você quer <strong>gerar o resumo</strong> pra postar nas redes</li>

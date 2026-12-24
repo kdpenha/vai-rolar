@@ -193,6 +193,16 @@ interface RenderParams {
   // Tiles a desenhar (estatísticas escolhidas pelo usuário). Quando omitido, cai
   // no conjunto fixo do template (tilesEfetivas) — compat com usos antigos.
   tiles?: StatTileKey[];
+  /*
+   * Alvo "sticker" (Modelo 2 / app nativo e Caminho C no iPhone): quando true,
+   * desenha SÓ o template sobre fundo TRANSPARENTE — sem o preenchimento opaco de
+   * base nem a mídia de fundo. O PNG resultante (com alpha) vai POR CIMA da foto/
+   * vídeo original (o Instagram, ou o usuário, faz a composição), preservando a
+   * qualidade da mídia. Os degradês de leitura (scrim) são mantidos: são
+   * semitransparentes e ajudam o texto a aparecer sobre qualquer fundo.
+   * Quando false/omitido: comportamento normal (Modelo 1 / achatado).
+   */
+  transparente?: boolean;
 }
 
 /*
@@ -200,19 +210,25 @@ interface RenderParams {
  * cada mudança (troca de fundo, outro template) que redesenha do zero.
  * Chame ensureFonts() uma vez antes para o texto sair com as fontes certas.
  */
-export function renderActivityArt({ canvas, summary, template, image, tiles: tilesParam }: RenderParams): void {
+export function renderActivityArt({ canvas, summary, template, image, tiles: tilesParam, transparente }: RenderParams): void {
   canvas.width = ART_WIDTH;
   canvas.height = ART_HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const { palette } = template;
 
-  // 1) Fundo base (cobre quando não há mídia ou enquanto ela não cobre tudo).
-  ctx.fillStyle = palette.scrim;
-  ctx.fillRect(0, 0, ART_WIDTH, ART_HEIGHT);
+  // Alvo "sticker": limpa para transparente e NÃO desenha fundo base nem mídia —
+  // o template vai por cima da foto/vídeo original fora daqui (Instagram/usuário).
+  ctx.clearRect(0, 0, ART_WIDTH, ART_HEIGHT);
 
-  // 2) Mídia de fundo (center-crop).
-  if (image) drawCover(ctx, image);
+  if (!transparente) {
+    // 1) Fundo base (cobre quando não há mídia ou enquanto ela não cobre tudo).
+    ctx.fillStyle = palette.scrim;
+    ctx.fillRect(0, 0, ART_WIDTH, ART_HEIGHT);
+
+    // 2) Mídia de fundo (center-crop).
+    if (image) drawCover(ctx, image);
+  }
 
   // 3) Scrims (degradês) para dar legibilidade ao texto: leve no topo, forte na base.
   const topo = ctx.createLinearGradient(0, 0, 0, ART_HEIGHT * 0.32);
